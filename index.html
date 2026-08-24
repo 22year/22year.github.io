@@ -3,6 +3,8 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+	<!-- SweetAlert2 CSS & JS -->
+	<script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
     <title>🏰 Guild Loot System</title>
 <style>
     /* ==========================================
@@ -622,6 +624,24 @@
             width: 100%;
             text-align: center;
         }
+    }
+	
+	/* ปรับแต่ง SweetAlert2 ให้เข้ากับธีม ROOC */
+    .rooc-toast-popup {
+        background: #151b2b !important;
+        border: 2px solid #00d2ff !important;
+        color: #ecf0f1 !important;
+        border-radius: 8px !important;
+        box-shadow: 0 0 15px rgba(0, 210, 255, 0.4) !important;
+    }
+    .rooc-toast-popup .swal2-title {
+        color: #70f7ff !important;
+        font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif !important;
+        font-size: 14px !important;
+        text-shadow: 1px 1px 2px rgba(0,0,0,0.8);
+    }
+    .rooc-toast-popup .swal2-timer-progress-bar {
+        background: linear-gradient(90deg, #00d2ff, #70f7ff) !important;
     }
 </style>
 </head>
@@ -1607,17 +1627,46 @@ function getDaysRemaining(expireDateStr) {
     }
 }
 
-    function saveRoomWebhook(room) {
+function saveRoomWebhook(room) {
         const url = document.getElementById(`webhookUrl_${room}`).value.trim();
         localStorage.setItem(`ro_webhook_${room}`, url);
-        alert(`✅ บันทึก Discord Webhook ของห้อง [${room.toUpperCase()}] เรียบร้อยแล้ว!`);
+        
+        // ใช้ SweetAlert2 แทน alert แบบเดิม
+        Swal.fire({
+            icon: 'success',
+            title: '✨ บันทึกสำเร็จ',
+            text: `บันทึก Discord Webhook ของห้อง [${room.toUpperCase()}] เรียบร้อยแล้ว!`,
+            confirmButtonText: 'ตกลง',
+            customClass: {
+                popup: 'rooc-toast-popup' // ใช้คลาสแต่งสวยสไตล์ ROOC
+            }
+        });
     }
 	
 
-    async function sendDiscordWebhookNotification(room, content) {
+async function sendDiscordWebhookNotification(room, content) {
+        // กำหนดรูปแบบ Toast แจ้งเตือนมุมขวาบนแบบสไตล์ ROOC
+        const Toast = Swal.mixin({
+            toast: true,
+            position: 'top-end',
+            showConfirmButton: false,
+            timer: 3000,
+            timerProgressBar: true,
+            customClass: {
+                popup: 'rooc-toast-popup'
+            },
+            didOpen: (toast) => {
+                toast.onmouseenter = Swal.stopTimer;
+                toast.onmouseleave = Swal.resumeTimer;
+            }
+        });
+
         const webhookUrl = localStorage.getItem(`ro_webhook_${room}`);
         if (!webhookUrl) {
-            alert(`⚠️ ยังไม่ได้ตั้งค่า Discord Webhook URL ของห้องนี้ในหน้า Admin Control Panel`);
+            Toast.fire({
+                icon: 'warning',
+                title: `⚠️ ยังไม่ได้ตั้งค่า Webhook ห้อง [${room.toUpperCase()}]`
+            });
             return false;
         }
 
@@ -1629,15 +1678,24 @@ function getDaysRemaining(expireDateStr) {
             });
 
             if (response.ok || response.status === 204) {
-                alert(`✅ ส่งแจ้งเตือนผ่าน Discord Webhook ห้อง [${room.toUpperCase()}] สำเร็จ!`);
+                Toast.fire({
+                    icon: 'success',
+                    title: `✅ ส่งแจ้งเตือนห้อง [${room.toUpperCase()}] สำเร็จ!`
+                });
                 return true;
             } else {
-                alert('❌ เกิดข้อผิดพลาดในการส่ง Discord Webhook (สถานะ: ' + response.status + ')');
+                Toast.fire({
+                    icon: 'error',
+                    title: `❌ ส่งไม่สำเร็จ (สถานะ: ${response.status})`
+                });
                 return false;
             }
         } catch (error) {
             console.error(error);
-            alert('❌ ไม่สามารถเชื่อมต่อกับ Discord Webhook ได้ (ตรวจสอบ URL หรือ CORS Policy)');
+            Toast.fire({
+                icon: 'error',
+                title: '❌ เชื่อมต่อ Discord Webhook ไม่สำเร็จ'
+            });
             return false;
         }
     }
@@ -1693,11 +1751,29 @@ async function sendRoomWebhook(room) {
 
         } else if (room === 'queue') {
             const selectEl = document.getElementById('queueSelectItemId');
-            if (!selectEl || selectEl.options.length === 0) return alert('กรุณาเลือกไอเทมก่อนส่ง Webhook คิว!');
+            if (!selectEl || selectEl.options.length === 0) {
+                Swal.fire({
+                    icon: 'warning',
+                    title: '⚠️ แจ้งเตือนคิวไอเทม',
+                    text: 'กรุณาเลือกไอเทมก่อนส่ง Webhook คิว!',
+                    confirmButtonText: 'รับทราบ',
+                    customClass: { popup: 'rooc-toast-popup' }
+                });
+                return;
+            }
             const itemId = parseInt(selectEl.value);
             const item = items.find(i => i.id === itemId);
             const q = queues.find(x => x.itemId === itemId);
-            if (!q || !q.list || q.list.length === 0) return alert('ไม่มีข้อมูลคิวสำหรับไอเทมนี้!');
+            if (!q || !q.list || q.list.length === 0) {
+                Swal.fire({
+                    icon: 'warning',
+                    title: '⚠️ แจ้งเตือนคิวไอเทม',
+                    text: 'ไม่มีข้อมูลคิวสำหรับไอเทมนี้!',
+                    confirmButtonText: 'รับทราบ',
+                    customClass: { popup: 'rooc-toast-popup' }
+                });
+                return;
+            }
 
             let displayList = getDisplayQueueList(q.list);
             let text = `📋 **[ROOC GUILD] ลำดับคิวปัจจุบัน: ${item.name}**\n`;
@@ -1717,7 +1793,16 @@ async function sendRoomWebhook(room) {
 
         } else if (room === 'generate') {
             const activeItemIds = Object.keys(calculatedMultiResults);
-            if (activeItemIds.length === 0) return alert('ยังไม่มีข้อมูล Generate คิวในหน้าตารางสรุป!');
+            if (activeItemIds.length === 0) {
+                Swal.fire({
+                    icon: 'warning',
+                    title: '⚠️ แจ้งเตือนการสร้างคิว',
+                    text: 'ยังไม่มีข้อมูล Generate คิวในหน้าตารางสรุป!',
+                    confirmButtonText: 'รับทราบ',
+                    customClass: { popup: 'rooc-toast-popup' }
+                });
+                return;
+            }
 
             let text = `⚡ **[ROOC GUILD] ตารางสรุปรายการคิวแยกตามไอเทมรอบล่าสุด**\n`;
             text += `========================================\n`;
@@ -1884,9 +1969,32 @@ async function sendRoomWebhook(room) {
         syncDropdowns();
     }
 
-    function deleteItemConfig(id) {
-        if (items.length <= 1) return alert('ต้องมีไอเทมอย่างน้อย 1 รายการในระบบ!');
-        if (!confirm('⚠️ ยืนยันการลบไอเทมนี้? คิวและประวัติที่เกี่ยวข้องกับไอเทมนี้จะถูกลบด้วย')) return;
+async function deleteItemConfig(id) {
+        if (items.length <= 1) {
+            Swal.fire({
+                icon: 'warning',
+                title: '⚠️ ไม่สามารถลบได้',
+                text: 'ต้องมีไอเทมอย่างน้อย 1 รายการในระบบ!',
+                confirmButtonText: 'รับทราบ',
+                customClass: { popup: 'rooc-toast-popup' }
+            });
+            return;
+        }
+
+        // ใช้ SweetAlert2 แทน confirm แบบเดิม
+        const result = await Swal.fire({
+            icon: 'warning',
+            title: '⚠️ ยืนยันการลบไอเทม?',
+            text: 'คิวและประวัติที่เกี่ยวข้องกับไอเทมนี้จะถูกลบด้วย!',
+            showCancelButton: true,
+            confirmButtonText: 'ยืนยันการลบ',
+            cancelButtonText: 'ยกเลิก',
+            confirmButtonColor: '#c0392b',
+            cancelButtonColor: '#7f8c8d',
+            customClass: { popup: 'rooc-toast-popup' }
+        });
+
+        if (!result.isConfirmed) return;
 
         items = items.filter(i => i.id !== id);
         queues = queues.filter(q => q.itemId !== id);
@@ -1894,10 +2002,18 @@ async function sendRoomWebhook(room) {
         renderItemsConfig();
         syncDropdowns();
         initQueues();
-        alert('✅ ลบไอเทมเรียบร้อยแล้ว!');
+
+        // แจ้งเตือนเมื่อลบสำเร็จ
+        Swal.fire({
+            icon: 'success',
+            title: '🗑️ ลบสำเร็จ',
+            text: 'ลบไอเทมเรียบร้อยแล้ว!',
+            confirmButtonText: 'ตกลง',
+            customClass: { popup: 'rooc-toast-popup' }
+        });
     }
 
-    function saveItemSettings() {
+function saveItemSettings() {
         items.forEach(item => {
             const nameEl = document.getElementById(`itemName_${item.id}`);
             const iconEl = document.getElementById(`itemIconUrl_${item.id}`);
@@ -1918,7 +2034,17 @@ async function sendRoomWebhook(room) {
 
         saveAllData();
         syncDropdowns();
-        alert('✅ บันทึกการตั้งค่าไอเทมทั้งหมดเรียบร้อยแล้ว!');
+        
+        // ใช้ SweetAlert2 แทน alert แบบเดิม
+        Swal.fire({
+            icon: 'success',
+            title: '⚙️ บันทึกการตั้งค่าสำเร็จ',
+            text: 'บันทึกการตั้งค่าไอเทมทั้งหมดเรียบร้อยแล้ว!',
+            confirmButtonText: 'ตกลง',
+            customClass: {
+                popup: 'rooc-toast-popup'
+            }
+        });
     }
 
     function renderJobsConfig() {
@@ -1963,15 +2089,46 @@ async function sendRoomWebhook(room) {
         syncDropdowns();
     }
 
-    function deleteJobConfig(id) {
-        if (jobs.length <= 1) return alert('ต้องมีอาชีพอย่างน้อย 1 รายการในระบบ!');
-        if (!confirm('⚠️ ยืนยันการลบอาชีพนี้?')) return;
+async function deleteJobConfig(id) {
+        if (jobs.length <= 1) {
+            Swal.fire({
+                icon: 'warning',
+                title: '⚠️ ไม่สามารถลบได้',
+                text: 'ต้องมีอาชีพอย่างน้อย 1 รายการในระบบ!',
+                confirmButtonText: 'รับทราบ',
+                customClass: { popup: 'rooc-toast-popup' }
+            });
+            return;
+        }
+
+        // ใช้ SweetAlert2 แทน confirm แบบเดิม
+        const result = await Swal.fire({
+            icon: 'warning',
+            title: '⚠️ ยืนยันการลบอาชีพ?',
+            text: 'คุณต้องการลบอาชีพนี้ออกจากระบบใช่หรือไม่',
+            showCancelButton: true,
+            confirmButtonText: 'ยืนยันการลบ',
+            cancelButtonText: 'ยกเลิก',
+            confirmButtonColor: '#c0392b',
+            cancelButtonColor: '#7f8c8d',
+            customClass: { popup: 'rooc-toast-popup' }
+        });
+
+        if (!result.isConfirmed) return;
 
         jobs = jobs.filter(j => j.id !== id);
         saveAllData();
         renderJobsConfig();
         syncDropdowns();
-        alert('✅ ลบอาชีพเรียบร้อยแล้ว!');
+
+        // แจ้งเตือนเมื่อลบสำเร็จ
+        Swal.fire({
+            icon: 'success',
+            title: '🗑️ ลบสำเร็จ',
+            text: 'ลบอาชีพเรียบร้อยแล้ว!',
+            confirmButtonText: 'ตกลง',
+            customClass: { popup: 'rooc-toast-popup' }
+        });
     }
 
     function saveJobSettings() {
@@ -1985,7 +2142,17 @@ async function sendRoomWebhook(room) {
 
         saveAllData();
         syncDropdowns();
-        alert('✅ บันทึกการตั้งค่าอาชีพทั้งหมดเรียบร้อยแล้ว!');
+
+        // ใช้ SweetAlert2 แทน alert แบบเดิม
+        Swal.fire({
+            icon: 'success',
+            title: '⚔️ บันทึกการตั้งค่าอาชีพสำเร็จ',
+            text: 'บันทึกการตั้งค่าอาชีพทั้งหมดเรียบร้อยแล้ว!',
+            confirmButtonText: 'ตกลง',
+            customClass: {
+                popup: 'rooc-toast-popup'
+            }
+        });
     }
 
     function renderMultiQueueTables() {
@@ -2472,7 +2639,7 @@ async function sendRoomWebhook(room) {
         container.appendChild(nextBtn);
     }
 
-    function addAllMembersToQueue() {
+function addAllMembersToQueue() {
         const itemId = parseInt(document.getElementById('queueSelectItemId').value);
         let q = queues.find(x => x.itemId === itemId);
         if (!q) {
@@ -2491,7 +2658,15 @@ async function sendRoomWebhook(room) {
 
         saveAllData();
         updateQueueView();
-        alert(`✅ ดึงสมาชิกเข้าคิวเพิ่ม ${addedCount} คนเรียบร้อยแล้ว!`);
+
+        // ใช้ SweetAlert2 แทน alert แบบเดิม
+        Swal.fire({
+            icon: 'success',
+            title: '👥 ดึงสมาชิกทั้งหมดเข้าคิวสำเร็จ',
+            text: `ดึงสมาชิกเข้าคิวเพิ่ม ${addedCount} คนเรียบร้อยแล้ว!`,
+            confirmButtonText: 'ตกลง',
+            customClass: { popup: 'rooc-toast-popup' }
+        });
     }
 
     function openSelectMemberModal() {
@@ -2569,7 +2744,7 @@ async function sendRoomWebhook(room) {
         document.getElementById('selectMemberModal').style.display = 'none';
     }
 
-    function confirmAddSelectedMembers() {
+function confirmAddSelectedMembers() {
         const itemId = parseInt(document.getElementById('queueSelectItemId').value);
         let q = queues.find(x => x.itemId === itemId);
         if (!q) {
@@ -2578,7 +2753,16 @@ async function sendRoomWebhook(room) {
         }
 
         const checkboxes = document.querySelectorAll('.member-select-list input[type="checkbox"]:checked');
-        if (checkboxes.length === 0) return alert('กรุณาติ๊กเลือกสมาชิกอย่างน้อย 1 คน!');
+        if (checkboxes.length === 0) {
+            Swal.fire({
+                icon: 'warning',
+                title: '⚠️ ข้อมูลไม่ครบถ้วน',
+                text: 'กรุณาติ๊กเลือกสมาชิกอย่างน้อย 1 คน!',
+                confirmButtonText: 'รับทราบ',
+                customClass: { popup: 'rooc-toast-popup' }
+            });
+            return;
+        }
 
         let addedCount = 0;
         checkboxes.forEach(cb => {
@@ -2593,19 +2777,50 @@ async function sendRoomWebhook(room) {
         saveAllData();
         updateQueueView();
         closeSelectMemberModal();
-        alert(`✅ ดึงสมาชิกที่เลือกจำนวน ${addedCount} คน เข้าสู่คิวเรียบร้อยแล้ว!`);
+
+        // ใช้ SweetAlert2 แทน alert แบบเดิม
+        Swal.fire({
+            icon: 'success',
+            title: '📋 เพิ่มเข้าคิวสำเร็จ',
+            text: `ดึงสมาชิกที่เลือกจำนวน ${addedCount} คน เข้าสู่คิวเรียบร้อยแล้ว!`,
+            confirmButtonText: 'ตกลง',
+            customClass: { popup: 'rooc-toast-popup' }
+        });
     }
 
-    function clearCurrentItemQueue() {
+async function clearCurrentItemQueue() {
         const itemId = parseInt(document.getElementById('queueSelectItemId').value);
         const item = items.find(i => i.id === itemId);
-        if (!confirm(`⚠️ ยืนยันที่จะลบข้อมูลคิวทั้งหมดของ "${item.name}" ให้กลับเป็นคิวว่างเปล่าหรือไม่?`)) return;
+        
+        // ใช้ SweetAlert2 แทน confirm แบบเดิม
+        const result = await Swal.fire({
+            icon: 'warning',
+            title: '⚠️ ยืนยันล้างคิวไอเทม?',
+            text: `ยืนยันที่จะลบข้อมูลคิวทั้งหมดของ "${item ? item.name : 'ไอเทมนี้'}" ให้กลับเป็นคิวว่างเปล่าหรือไม่?`,
+            showCancelButton: true,
+            confirmButtonText: 'ยืนยันล้างคิว',
+            cancelButtonText: 'ยกเลิก',
+            confirmButtonColor: '#c0392b',
+            cancelButtonColor: '#7f8c8d',
+            customClass: { popup: 'rooc-toast-popup' }
+        });
+
+        if (!result.isConfirmed) return;
 
         let q = queues.find(x => x.itemId === itemId);
         if (q) q.list = [];
 
         saveAllData();
         updateQueueView();
+
+        // แจ้งเตือนเมื่อลบสำเร็จ
+        Swal.fire({
+            icon: 'success',
+            title: '🔄 ล้างคิวสำเร็จ',
+            text: `ล้างข้อมูลคิวของ "${item ? item.name : ''}" เรียบร้อยแล้ว!`,
+            confirmButtonText: 'ตกลง',
+            customClass: { popup: 'rooc-toast-popup' }
+        });
     }
 
     function removeSingleFromQueue(itemId, memberId) {
@@ -2697,7 +2912,7 @@ async function sendRoomWebhook(room) {
         `;
     }
 
-    function generateMultiQueue() {
+async function generateMultiQueue() {
         calculatedMultiResults = {};
         let selectedCount = 0;
 
@@ -2709,7 +2924,19 @@ async function sendRoomWebhook(room) {
             }
         });
 
-        if (selectedCount === 0) return alert('กรุณาติ๊กเลือกไอเทมอย่างน้อย 1 รายการเพื่อ Generate คิว!');
+        if (selectedCount === 0) {
+            // ใช้ SweetAlert2 แทน alert แบบเดิม
+            Swal.fire({
+                icon: 'warning',
+                title: '⚠️ แจ้งเตือนการสร้างคิว',
+                text: 'กรุณาติ๊กเลือกไอเทมอย่างน้อย 1 รายการเพื่อ Generate คิว!',
+                confirmButtonText: 'รับทราบ',
+                customClass: {
+                    popup: 'rooc-toast-popup' // ใช้ธีมกล่องเดียวกับ Toast ที่เราตั้งค่าไว้
+                }
+            });
+            return;
+        }
 
         renderMultiQueueTables();
         document.getElementById('btnPreviewReport').style.display = 'inline-block';
@@ -2778,149 +3005,192 @@ async function sendRoomWebhook(room) {
         calculatedMultiResults[item.id] = recipients;
     }
 
-function commitDistribution(itemId) {
-    const item = items.find(i => i.id === itemId);
-    if (!item) return alert('ไม่พบข้อมูลไอเทมนี้ในระบบ!');
-
-    const recipients = calculatedMultiResults[itemId];
-    if (!recipients || recipients.length === 0) {
-        return alert('ไม่มีข้อมูลผู้รับที่จะบันทึก!');
-    }
-
-    if (!confirm(`⚠️ ยืนยันการแจก "${item.name}" จำนวน ${recipients.length} คน? (ระบบจะตัดสต็อกและบันทึกประวัติทันที)`)) {
-        return;
-    }
-
-    let totalGivenStock = 0;
-    let lastPage = item.startPage || 1;
-    let lastSlot = item.startSlot || 1;
-
-    const q = queues.find(x => x.itemId === itemId);
-    if (!q || !q.list) return alert('ไม่พบข้อมูลคิวของไอเทมนี้!');
-
-    const todayIso = getTodayISO();
-    const currentTimestamp = Date.now(); // 👉 เวลาปัจจุบันหน่วยมิลลิวินาทีสำหรับใช้เรียงลำดับ
-
-    recipients.forEach(rec => {
-        totalGivenStock += rec.giveCount;
-
-        let entry = q.list.find(x => x.memberId === rec.memberId);
-        if (entry) {
-            entry.received = (entry.received || 0) + rec.giveCount;
-            
-            // 👉 บันทึกวันที่และเวลาที่กดแจกจริงลงใน entry
-            entry.lastReceivedDate = todayIso;
-            entry.lastTimestamp = currentTimestamp; 
-            
-            if (entry.received < item.maxPerPerson && rec.giveCount < rec.needed) {
-                entry.pending = item.maxPerPerson - entry.received;
-                entry.pendingDate = todayIso;
-            } else if (rec.giveCount < rec.needed) {
-                entry.pending = rec.needed - rec.giveCount;
-                entry.pendingDate = todayIso;
-            } else {
-                entry.pending = 0;
-                entry.pendingDate = null;
-            }
-
-            if (entry.isSkipped) {
-                entry.skipCount = (entry.skipCount || 0) + 1;
-                entry.skippedDate = todayIso;
-                entry.isSkipped = false;
-            } else {
-                entry.skippedDate = null;
-            }
+async function commitDistribution(itemId) {
+        const item = items.find(i => i.id === itemId);
+        if (!item) {
+            Swal.fire({
+                icon: 'warning',
+                title: '⚠️ ไม่พบข้อมูล',
+                text: 'ไม่พบข้อมูลไอเทมนี้ในระบบ!',
+                confirmButtonText: 'รับทราบ',
+                customClass: { popup: 'rooc-toast-popup' }
+            });
+            return;
         }
 
-        const member = members.find(m => m.id === rec.memberId) || { name: 'ไม่ทราบชื่อ', discordId: '-' };
-        const job = jobs.find(j => j.id === member.jobId) || { name: '-' };
-        
-        let slotStr = '';
-        if (rec.slotDetails && rec.slotDetails.length > 0) {
-            slotStr = rec.slotDetails.map(s => `[หน้า ${s.page} ช่อง ${s.slot}]`).join(', ');
-            let lastDetail = rec.slotDetails[rec.slotDetails.length - 1];
-            lastPage = lastDetail.page;
-            lastSlot = lastDetail.slot + 1;
-            
-            if (lastSlot > (item.itemsPerPage || 100)) {
-                lastPage++;
-                lastSlot = 1;
-            }
+        const recipients = calculatedMultiResults[itemId];
+        if (!recipients || recipients.length === 0) {
+            Swal.fire({
+                icon: 'warning',
+                title: '⚠️ ไม่พบข้อมูลผู้รับ',
+                text: 'ไม่มีข้อมูลผู้รับที่จะบันทึก!',
+                confirmButtonText: 'รับทราบ',
+                customClass: { popup: 'rooc-toast-popup' }
+            });
+            return;
         }
 
-        dailyLogs.push({
-            id: (window.crypto && crypto.randomUUID) ? crypto.randomUUID() : (Date.now() + '_' + Math.random().toString(36).substr(2, 9)),
-            time: new Date().toLocaleTimeString('th-TH', { hour: '2-digit', minute: '2-digit' }),
-            dateIso: todayIso,
-            itemId: item.id,
-            itemName: item.name,
-            memberName: member.name,
-            jobName: job.name,
-            discordId: member.discordId || '-',
-            giveCount: rec.giveCount,
-            slotStr: slotStr,
-            operator: (currentUser && currentUser.username) ? currentUser.username : 'System'
+        // ใช้ SweetAlert2 แทน confirm แบบเดิม
+        const result = await Swal.fire({
+            icon: 'warning',
+            title: '⚠️ ยืนยันการแจกไอเทม?',
+            text: `ยืนยันการแจก "${item.name}" จำนวน ${recipients.length} คน? (ระบบจะตัดสต็อกและบันทึกประวัติทันที)`,
+            showCancelButton: true,
+            confirmButtonText: 'ยืนยันการแจก',
+            cancelButtonText: 'ยกเลิก',
+            confirmButtonColor: '#27ae60',
+            cancelButtonColor: '#7f8c8d',
+            customClass: { popup: 'rooc-toast-popup' }
         });
-    });
 
-    q.list.forEach(entry => {
-        if (!recipients.some(r => r.memberId === entry.memberId)) {
-            if (entry.isSkipped) {
-                entry.skipCount = (entry.skipCount || 0) + 1;
-                entry.skippedDate = todayIso;
-                entry.isSkipped = false;
+        if (!result.isConfirmed) return;
+
+        let totalGivenStock = 0;
+        let lastPage = item.startPage || 1;
+        let lastSlot = item.startSlot || 1;
+
+        const q = queues.find(x => x.itemId === itemId);
+        if (!q || !q.list) {
+            Swal.fire({
+                icon: 'error',
+                title: '❌ เกิดข้อผิดพลาด',
+                text: 'ไม่พบข้อมูลคิวของไอเทมนี้!',
+                confirmButtonText: 'รับทราบ',
+                customClass: { popup: 'rooc-toast-popup' }
+            });
+            return;
+        }
+
+        const todayIso = getTodayISO();
+        const currentTimestamp = Date.now(); // 👉 เวลาปัจจุบันหน่วยมิลลิวินาทีสำหรับใช้เรียงลำดับ
+
+        recipients.forEach(rec => {
+            totalGivenStock += rec.giveCount;
+
+            let entry = q.list.find(x => x.memberId === rec.memberId);
+            if (entry) {
+                entry.received = (entry.received || 0) + rec.giveCount;
+                
+                // 👉 บันทึกวันที่และเวลาที่กดแจกจริงลงใน entry
+                entry.lastReceivedDate = todayIso;
+                entry.lastTimestamp = currentTimestamp; 
+                
+                if (entry.received < item.maxPerPerson && rec.giveCount < rec.needed) {
+                    entry.pending = item.maxPerPerson - entry.received;
+                    entry.pendingDate = todayIso;
+                } else if (rec.giveCount < rec.needed) {
+                    entry.pending = rec.needed - rec.giveCount;
+                    entry.pendingDate = todayIso;
+                } else {
+                    entry.pending = 0;
+                    entry.pendingDate = null;
+                }
+
+                if (entry.isSkipped) {
+                    entry.skipCount = (entry.skipCount || 0) + 1;
+                    entry.skippedDate = todayIso;
+                    entry.isSkipped = false;
+                } else {
+                    entry.skippedDate = null;
+                }
             }
-        }
-    });
 
-    // 👉 จัดเรียงลำดับใหม่โดยใช้เวลาบันทึก (lastTimestamp) ใครกดทีหลังจะถูกดันไปล่างสุดเสมอ
-    q.list.sort((a, b) => {
-        let priorityA = 4, priorityB = 4;
-        if (a.pending > 0) priorityA = 1;
-        else if (a.skippedDate) priorityA = 2;
-        else if (!a.received || a.received === 0) priorityA = 3;
+            const member = members.find(m => m.id === rec.memberId) || { name: 'ไม่ทราบชื่อ', discordId: '-' };
+            const job = jobs.find(j => j.id === member.jobId) || { name: '-' };
+            
+            let slotStr = '';
+            if (rec.slotDetails && rec.slotDetails.length > 0) {
+                slotStr = rec.slotDetails.map(s => `[หน้า ${s.page} ช่อง ${s.slot}]`).join(', ');
+                let lastDetail = rec.slotDetails[rec.slotDetails.length - 1];
+                lastPage = lastDetail.page;
+                lastSlot = lastDetail.slot + 1;
+                
+                if (lastSlot > (item.itemsPerPage || 100)) {
+                    lastPage++;
+                    lastSlot = 1;
+                }
+            }
 
-        if (b.pending > 0) priorityB = 1;
-        else if (b.skippedDate) priorityB = 2;
-        else if (!b.received || b.received === 0) priorityB = 3;
+            dailyLogs.push({
+                id: (window.crypto && crypto.randomUUID) ? crypto.randomUUID() : (Date.now() + '_' + Math.random().toString(36).substr(2, 9)),
+                time: new Date().toLocaleTimeString('th-TH', { hour: '2-digit', minute: '2-digit' }),
+                dateIso: todayIso,
+                itemId: item.id,
+                itemName: item.name,
+                memberName: member.name,
+                jobName: job.name,
+                discordId: member.discordId || '-',
+                giveCount: rec.giveCount,
+                slotStr: slotStr,
+                operator: (currentUser && currentUser.username) ? currentUser.username : 'System'
+            });
+        });
 
-        if (priorityA !== priorityB) return priorityA - priorityB;
+        q.list.forEach(entry => {
+            if (!recipients.some(r => r.memberId === entry.memberId)) {
+                if (entry.isSkipped) {
+                    entry.skipCount = (entry.skipCount || 0) + 1;
+                    entry.skippedDate = todayIso;
+                    entry.isSkipped = false;
+                }
+            }
+        });
+
+        // 👉 จัดเรียงลำดับใหม่โดยใช้เวลาบันทึก (lastTimestamp) ใครกดทีหลังจะถูกดันไปล่างสุดเสมอ
+        q.list.sort((a, b) => {
+            let priorityA = 4, priorityB = 4;
+            if (a.pending > 0) priorityA = 1;
+            else if (a.skippedDate) priorityA = 2;
+            else if (!a.received || a.received === 0) priorityA = 3;
+
+            if (b.pending > 0) priorityB = 1;
+            else if (b.skippedDate) priorityB = 2;
+            else if (!b.received || b.received === 0) priorityB = 3;
+
+            if (priorityA !== priorityB) return priorityA - priorityB;
+            
+            // เปรียบเทียบด้วยเวลาที่กดแจกจริง
+            let timeA = a.lastTimestamp || 0;
+            let timeB = b.lastTimestamp || 0;
+
+            if (timeA !== timeB) {
+                return timeA - timeB; // เวลาเก่ากว่าอยู่บน เวลาใหม่กว่า (เพิ่งกดแจก) ลงไปล่างสุด
+            }
+            
+            return (a.order || 0) - (b.order || 0);
+        });
+
+        // แยกและรวมกลุ่ม Active กับ Skipped ให้ตรงกัน
+        let activeList = q.list.filter(x => !x.isSkipped);
+        let skippedList = q.list.filter(x => x.isSkipped);
+        q.list = activeList.concat(skippedList);
+
+        // รีเซ็ตเลขลำดับ order ใหม่ตามจริง
+        q.list.forEach((entry, idx) => {
+            entry.order = idx + 1;
+        });
+
+        item.stock = Math.max(0, (item.stock || 0) - totalGivenStock);
+        item.startPage = lastPage;
+        item.startSlot = lastSlot;
+
+        delete calculatedMultiResults[itemId];
         
-        // เปรียบเทียบด้วยเวลาที่กดแจกจริง
-        let timeA = a.lastTimestamp || 0;
-        let timeB = b.lastTimestamp || 0;
+        saveAllData();
+        renderMultiQueueTables();
+        updateQueueView();
+        updateDashboard();
+        renderGenerateMultiSelection();
 
-        if (timeA !== timeB) {
-            return timeA - timeB; // เวลาเก่ากว่าอยู่บน เวลาใหม่กว่า (เพิ่งกดแจก) ลงไปล่างสุด
-        }
-        
-        return (a.order || 0) - (b.order || 0);
-    });
-
-    // แยกและรวมกลุ่ม Active กับ Skipped ให้ตรงกัน
-    let activeList = q.list.filter(x => !x.isSkipped);
-    let skippedList = q.list.filter(x => x.isSkipped);
-    q.list = activeList.concat(skippedList);
-
-    // รีเซ็ตเลขลำดับ order ใหม่ตามจริง
-    q.list.forEach((entry, idx) => {
-        entry.order = idx + 1;
-    });
-
-    item.stock = Math.max(0, (item.stock || 0) - totalGivenStock);
-    item.startPage = lastPage;
-    item.startSlot = lastSlot;
-
-    delete calculatedMultiResults[itemId];
-    
-    saveAllData();
-    renderMultiQueueTables();
-    updateQueueView();
-    updateDashboard();
-    renderGenerateMultiSelection();
-
-    alert(`✅ บันทึกการแจก "${item.name}" สำเร็จ! จัดลำดับคิวและตัดสต็อกเรียบร้อยแล้ว`);
-}
+        // แจ้งเตือนสำเร็จ
+        Swal.fire({
+            icon: 'success',
+            title: '✨ บันทึกการแจกสำเร็จ',
+            text: `บันทึกการแจก "${item.name}" สำเร็จ! จัดลำดับคิวและตัดสต็อกเรียบร้อยแล้ว`,
+            confirmButtonText: 'ตกลง',
+            customClass: { popup: 'rooc-toast-popup' }
+        });
+    }
 
     function copySingleItemDiscordReport(itemId) {
         const item = items.find(i => i.id === itemId);
@@ -2938,7 +3208,15 @@ function commitDistribution(itemId) {
         text += `----------------------------------------`;
 
         navigator.clipboard.writeText(text);
-        alert(`✅ คัดลอกรายงาน Discord ของ "${item.name}" เรียบร้อยแล้ว!`);
+        
+        // ใช้ SweetAlert2 แทน alert แบบเดิม
+        Swal.fire({
+            icon: 'success',
+            title: '📋 คัดลอกรายงานสำเร็จ',
+            text: `คัดลอกรายงาน Discord ของ "${item.name}" เรียบร้อยแล้ว!`,
+            confirmButtonText: 'ตกลง',
+            customClass: { popup: 'rooc-toast-popup' }
+        });
     }
 
     function updateDashboard() {
@@ -3264,12 +3542,21 @@ function getDisplayQueueList(qList) {
         renderMembers();
     }
 
-    function addMember() {
+function addMember() {
         const name = document.getElementById('newMemberName').value.trim();
         const jobId = parseInt(document.getElementById('newMemberJob').value);
         const discordId = document.getElementById('newMemberDiscord').value.trim();
 
-        if (!name) return alert('กรุณากรอกชื่อตัวละคร!');
+        if (!name) {
+            Swal.fire({
+                icon: 'warning',
+                title: '⚠️ ข้อมูลไม่ครบถ้วน',
+                text: 'กรุณากรอกชื่อตัวละคร!',
+                confirmButtonText: 'รับทราบ',
+                customClass: { popup: 'rooc-toast-popup' }
+            });
+            return;
+        }
 
         const nextId = members.length > 0 ? Math.max(...members.map(m => m.id)) + 1 : 1;
         members.push({ id: nextId, name, jobId, discordId });
@@ -3279,11 +3566,33 @@ function getDisplayQueueList(qList) {
 
         saveAllData();
         renderMembers();
-        alert('✅ เพิ่มสมาชิกใหม่เรียบร้อยแล้ว!');
+
+        // ใช้ SweetAlert2 แทน alert แบบเดิม
+        Swal.fire({
+            icon: 'success',
+            title: '👥 เพิ่มสมาชิกสำเร็จ',
+            text: 'เพิ่มสมาชิกใหม่เรียบร้อยแล้ว!',
+            confirmButtonText: 'ตกลง',
+            customClass: { popup: 'rooc-toast-popup' }
+        });
     }
 
-    function deleteMember(id) {
-        if (!confirm('⚠️ ยืนยันการลบสมาชิกนี้?')) return;
+    async function deleteMember(id) {
+        // ใช้ SweetAlert2 แทน confirm แบบเดิม
+        const result = await Swal.fire({
+            icon: 'warning',
+            title: '⚠️ ยืนยันการลบสมาชิก?',
+            text: 'ข้อมูลคิวและปาร์ตี้ที่เกี่ยวข้องกับสมาชิกนี้จะถูกอัปเดตด้วย',
+            showCancelButton: true,
+            confirmButtonText: 'ยืนยันการลบ',
+            cancelButtonText: 'ยกเลิก',
+            confirmButtonColor: '#c0392b',
+            cancelButtonColor: '#7f8c8d',
+            customClass: { popup: 'rooc-toast-popup' }
+        });
+
+        if (!result.isConfirmed) return;
+
         members = members.filter(m => m.id !== id);
         
         queues.forEach(q => { q.list = q.list.filter(x => x.memberId !== id); });
@@ -3293,7 +3602,15 @@ function getDisplayQueueList(qList) {
         renderMembers();
         updateQueueView();
         renderPartyView();
-        alert('✅ ลบสมาชิกเรียบร้อยแล้ว!');
+
+        // แจ้งเตือนเมื่อลบสำเร็จ
+        Swal.fire({
+            icon: 'success',
+            title: '🗑️ ลบสมาชิกสำเร็จ',
+            text: 'ลบสมาชิกเรียบร้อยแล้ว!',
+            confirmButtonText: 'ตกลง',
+            customClass: { popup: 'rooc-toast-popup' }
+        });
     }
 
     function openEditMemberModal(id) {
@@ -3314,13 +3631,22 @@ function getDisplayQueueList(qList) {
         document.getElementById('editMemberModal').style.display = 'none';
     }
 
-    function saveEditMember() {
+function saveEditMember() {
         const id = parseInt(document.getElementById('editMemberId').value);
         const name = document.getElementById('editMemberName').value.trim();
         const jobId = parseInt(document.getElementById('editMemberJob').value);
         const discordId = document.getElementById('editMemberDiscord').value.trim();
 
-        if (!name) return alert('กรุณากรอกชื่อตัวละคร!');
+        if (!name) {
+            Swal.fire({
+                icon: 'warning',
+                title: '⚠️ ข้อมูลไม่ครบถ้วน',
+                text: 'กรุณากรอกชื่อตัวละคร!',
+                confirmButtonText: 'รับทราบ',
+                customClass: { popup: 'rooc-toast-popup' }
+            });
+            return;
+        }
 
         const m = members.find(item => item.id === id);
         if (m) {
@@ -3334,7 +3660,15 @@ function getDisplayQueueList(qList) {
         updateQueueView();
         renderPartyView();
         closeEditMemberModal();
-        alert('✅ บันทึกข้อมูลสมาชิกเรียบร้อยแล้ว!');
+
+        // ใช้ SweetAlert2 แทน alert แบบเดิม
+        Swal.fire({
+            icon: 'success',
+            title: '✨ บันทึกข้อมูลสำเร็จ',
+            text: 'บันทึกข้อมูลสมาชิกเรียบร้อยแล้ว!',
+            confirmButtonText: 'ตกลง',
+            customClass: { popup: 'rooc-toast-popup' }
+        });
     }
 
     let isGuildMemberBarHidden = false;
@@ -3480,11 +3814,34 @@ function getDisplayQueueList(qList) {
         renderPartyView();
     }
 
-    function deleteParty(partyId) {
-        if (!confirm('⚠️ ยืนยันการลบปาร์ตี้นี้?')) return;
+async function deleteParty(partyId) {
+        // ใช้ SweetAlert2 แทน confirm แบบเดิม
+        const result = await Swal.fire({
+            icon: 'warning',
+            title: '⚠️ ยืนยันการลบปาร์ตี้?',
+            text: 'คุณต้องการลบปาร์ตี้นี้ออกจากระบบใช่หรือไม่',
+            showCancelButton: true,
+            confirmButtonText: 'ยืนยันการลบ',
+            cancelButtonText: 'ยกเลิก',
+            confirmButtonColor: '#c0392b',
+            cancelButtonColor: '#7f8c8d',
+            customClass: { popup: 'rooc-toast-popup' }
+        });
+
+        if (!result.isConfirmed) return;
+
         parties = parties.filter(p => p.id !== partyId);
         saveAllData();
         renderPartyView();
+
+        // แจ้งเตือนเมื่อลบสำเร็จ
+        Swal.fire({
+            icon: 'success',
+            title: '🗑️ ลบปาร์ตี้สำเร็จ',
+            text: 'ลบปาร์ตี้เรียบร้อยแล้ว!',
+            confirmButtonText: 'ตกลง',
+            customClass: { popup: 'rooc-toast-popup' }
+        });
     }
 
     function updatePartyName(partyId, newName) {
@@ -3661,7 +4018,7 @@ function getDisplayQueueList(qList) {
         });
     }
 
-    function exportCustomBackupData() {
+function exportCustomBackupData() {
         const backupObj = {};
         if (document.getElementById('expMember').checked) backupObj.members = members;
         if (document.getElementById('expItems').checked) backupObj.items = items;
@@ -3670,6 +4027,18 @@ function getDisplayQueueList(qList) {
         if (document.getElementById('expLogs').checked) backupObj.dailyLogs = dailyLogs;
         if (document.getElementById('expParties').checked) backupObj.parties = parties;
 
+        // เช็คกรณีไม่ได้ติ๊กเลือกหัวข้อใดๆ เลย
+        if (Object.keys(backupObj).length === 0) {
+            Swal.fire({
+                icon: 'warning',
+                title: '⚠️ ไม่พบข้อมูลที่จะส่งออก',
+                text: 'กรุณาเลือกหัวข้อที่ต้องการสำรองข้อมูลอย่างน้อย 1 รายการ!',
+                confirmButtonText: 'รับทราบ',
+                customClass: { popup: 'rooc-toast-popup' }
+            });
+            return;
+        }
+
         const dataStr = "data:text/json;charset=utf-8," + encodeURIComponent(JSON.stringify(backupObj, null, 2));
         const downloadAnchor = document.createElement('a');
         downloadAnchor.setAttribute("href", dataStr);
@@ -3677,14 +4046,22 @@ function getDisplayQueueList(qList) {
         document.body.appendChild(downloadAnchor);
         downloadAnchor.click();
         downloadAnchor.remove();
-        alert('✅ ส่งออกไฟล์ Backup สำเร็จ!');
+
+        // ใช้ SweetAlert2 แทน alert แบบเดิม
+        Swal.fire({
+            icon: 'success',
+            title: '💾 ส่งออกข้อมูลสำเร็จ',
+            text: 'ส่งออกไฟล์ Backup เรียบร้อยแล้ว!',
+            confirmButtonText: 'ตกลง',
+            customClass: { popup: 'rooc-toast-popup' }
+        });
     }
 
     function triggerImportBackup() {
         document.getElementById('backupFileInput').click();
     }
 
-    function importBackupData(event) {
+function importBackupData(event) {
         const file = event.target.files[0];
         if (!file) return;
 
@@ -3700,34 +4077,102 @@ function getDisplayQueueList(qList) {
                 if (data.parties) { parties = data.parties; localStorage.setItem('ro_parties', JSON.stringify(parties)); }
 
                 initApp();
-                alert('✅ นำเข้าข้อมูลและ Restore สำเร็จเรียบร้อยแล้ว!');
+                
+                // ใช้ SweetAlert2 แจ้งเตือนเมื่อนำเข้าสำเร็จ
+                Swal.fire({
+                    icon: 'success',
+                    title: '📥 นำเข้าข้อมูลสำเร็จ',
+                    text: 'นำเข้าข้อมูลและ Restore สำเร็จเรียบร้อยแล้ว!',
+                    confirmButtonText: 'ตกลง',
+                    customClass: { popup: 'rooc-toast-popup' }
+                });
             } catch (err) {
                 console.error(err);
-                alert('❌ ไฟล์ JSON ไม่ถูกต้อง หรือเกิดข้อผิดพลาดในการอ่านไฟล์!');
+                // ใช้ SweetAlert2 แจ้งเตือนเมื่อไฟล์พังหรืออ่านไม่ได้
+                Swal.fire({
+                    icon: 'error',
+                    title: '❌ เกิดข้อผิดพลาด',
+                    text: 'ไฟล์ JSON ไม่ถูกต้อง หรือเกิดข้อผิดพลาดในการอ่านไฟล์!',
+                    confirmButtonText: 'รับทราบ',
+                    customClass: { popup: 'rooc-toast-popup' }
+                });
             }
         };
         reader.readAsText(file);
         event.target.value = '';
     }
 
-    function resetQueueData() {
-        if (!confirm('⚠️ ยืนยันที่จะล้างข้อมูลคิวทั้งหมดเพื่อเริ่มรอบใหม่?')) return;
+    async function resetQueueData() {
+        const result = await Swal.fire({
+            icon: 'warning',
+            title: '⚠️ ยืนยันล้างคิวทั้งหมด?',
+            text: 'คุณต้องการล้างข้อมูลคิวทั้งหมดเพื่อเริ่มรอบใหม่ใช่หรือไม่',
+            showCancelButton: true,
+            confirmButtonText: 'ยืนยันล้างคิว',
+            cancelButtonText: 'ยกเลิก',
+            confirmButtonColor: '#c0392b',
+            cancelButtonColor: '#7f8c8d',
+            customClass: { popup: 'rooc-toast-popup' }
+        });
+
+        if (!result.isConfirmed) return;
+
         queues = [];
         initQueues();
         updateQueueView();
-        alert('✅ ล้างคิวทั้งหมดเรียบร้อยแล้ว');
+
+        Swal.fire({
+            icon: 'success',
+            title: '🔄 ล้างคิวสำเร็จ',
+            text: 'ล้างคิวทั้งหมดเรียบร้อยแล้ว!',
+            confirmButtonText: 'ตกลง',
+            customClass: { popup: 'rooc-toast-popup' }
+        });
     }
 
-    function clearLogsAll() {
-        if (!confirm('⚠️ ยืนยันการลบประวัติการแจกทั้งหมด?')) return;
+    async function clearLogsAll() {
+        const result = await Swal.fire({
+            icon: 'warning',
+            title: '⚠️ ยืนยันลบประวัติการแจก?',
+            text: 'ประวัติการแจกทั้งหมดจะถูกลบออกจากระบบอย่างถาวร',
+            showCancelButton: true,
+            confirmButtonText: 'ยืนยันลบทั้งหมด',
+            cancelButtonText: 'ยกเลิก',
+            confirmButtonColor: '#c0392b',
+            cancelButtonColor: '#7f8c8d',
+            customClass: { popup: 'rooc-toast-popup' }
+        });
+
+        if (!result.isConfirmed) return;
+
         dailyLogs = [];
         saveAllData();
         updateDashboard();
-        alert('✅ ลบประวัติการแจกทั้งหมดแล้ว');
+
+        Swal.fire({
+            icon: 'success',
+            title: '🗑️ ลบประวัติสำเร็จ',
+            text: 'ลบประวัติการแจกทั้งหมดแล้ว!',
+            confirmButtonText: 'ตกลง',
+            customClass: { popup: 'rooc-toast-popup' }
+        });
     }
 
-    function factoryReset() {
-        if (!confirm('⚠️ คำเตือนขั้นสูงสุด! การรีเซ็ตนี้จะลบข้อมูลทั้งหมดในเครื่องและกลับเป็นค่าเริ่มต้น คุณแน่ใจหรือไม่?')) return;
+    async function factoryReset() {
+        const result = await Swal.fire({
+            icon: 'error',
+            title: '🚨 คำเตือนขั้นสูงสุด!',
+            text: 'การรีเซ็ตนี้จะลบข้อมูลทั้งหมดในเครื่องและกลับเป็นค่าเริ่มต้น คุณแน่ใจหรือไม่?',
+            showCancelButton: true,
+            confirmButtonText: 'ยืนยันรีเซ็ตทั้งหมด',
+            cancelButtonText: 'ยกเลิก',
+            confirmButtonColor: '#c0392b',
+            cancelButtonColor: '#7f8c8d',
+            customClass: { popup: 'rooc-toast-popup' }
+        });
+
+        if (!result.isConfirmed) return;
+
         localStorage.clear();
         location.reload();
     }
