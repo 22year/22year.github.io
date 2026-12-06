@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#06060c">
-<title>ORBIT · ห้องคุยเสียงส่วนตัว</title>
+<title>กนูย Talk · ห้องคุยเสียงส่วนตัว</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0' stop-color='%2322d3ee'/%3E%3Cstop offset='1' stop-color='%238b5cf6'/%3E%3C/linearGradient%3E%3C/defs%3E%3Ccircle cx='32' cy='32' r='28' fill='url(%23g)'/%3E%3Ccircle cx='32' cy='32' r='10' fill='%2306060c'/%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -37,20 +37,20 @@ svg{width:1em;height:1em;display:block}
 .screen{position:relative;z-index:1;height:100dvh}
 
 /* ---------- Lobby ---------- */
-#lobby{display:grid;place-items:center;padding:24px;overflow:auto}
-.card{width:100%;max-width:470px;padding:34px 30px 28px;border-radius:28px;background:linear-gradient(160deg,rgba(255,255,255,.08),rgba(255,255,255,.025));border:1px solid var(--line);backdrop-filter:blur(28px) saturate(1.4);-webkit-backdrop-filter:blur(28px) saturate(1.4);box-shadow:0 30px 80px -20px rgba(0,0,0,.7),inset 0 1px 0 rgba(255,255,255,.12)}
+#lobby{display:flex;padding:24px;overflow:auto}
+.card{width:100%;padding:34px 30px 28px;border-radius:28px;background:linear-gradient(160deg,rgba(255,255,255,.08),rgba(255,255,255,.025));border:1px solid var(--line);backdrop-filter:blur(28px) saturate(1.4);-webkit-backdrop-filter:blur(28px) saturate(1.4);box-shadow:0 30px 80px -20px rgba(0,0,0,.7),inset 0 1px 0 rgba(255,255,255,.12)}
 .brand{display:flex;align-items:center;gap:14px;margin-bottom:6px}
 .orb{width:46px;height:46px;border-radius:50%;background:var(--grad);position:relative;box-shadow:0 0 30px rgba(139,92,246,.6);flex:none}
 .orb::before,.orb::after{content:"";position:absolute;inset:-6px;border-radius:50%;border:1.5px solid rgba(34,211,238,.5);animation:ping 2.6s ease-out infinite}
 .orb::after{animation-delay:1.3s}
 .orb i{position:absolute;inset:15px;border-radius:50%;background:var(--bg)}
 @keyframes ping{from{transform:scale(.85);opacity:.9}to{transform:scale(1.7);opacity:0}}
-h1{font-size:30px;letter-spacing:.22em;font-weight:700;background:var(--grad);-webkit-background-clip:text;background-clip:text;color:transparent}
+h1{font-size:32px;letter-spacing:.02em;font-weight:700;background:var(--grad);-webkit-background-clip:text;background-clip:text;color:transparent}
 .tag{color:var(--mut);font-size:14px;margin:6px 0 24px}
 .seg{display:grid;grid-template-columns:1fr 1fr;padding:4px;border-radius:14px;background:rgba(0,0,0,.35);border:1px solid var(--line);margin-bottom:20px}
 .seg button{border:0;background:none;padding:10px;border-radius:10px;cursor:pointer;color:var(--mut);font-weight:600;transition:.25s}
 .seg button.on{background:var(--panel2);color:var(--txt);box-shadow:0 0 0 1px var(--line),0 6px 18px -6px rgba(139,92,246,.6)}
-label{display:block;font-size:12px;color:var(--mut);letter-spacing:.08em;text-transform:uppercase;margin:0 0 7px 2px}
+label{display:block;font-size:12px;color:var(--mut);letter-spacing:.02em;text-transform:uppercase;margin:0 0 7px 2px}
 .field{margin-bottom:16px}
 .inp{width:100%;padding:14px 16px;border-radius:14px;background:rgba(0,0,0,.32);border:1px solid var(--line);outline:none;transition:.2s}
 .inp::placeholder{color:#565a78}
@@ -67,7 +67,7 @@ label{display:block;font-size:12px;color:var(--mut);letter-spacing:.08em;text-tr
 #room{display:grid;grid-template-rows:auto 1fr;gap:14px;padding:16px 16px 0}
 .top{display:flex;align-items:center;gap:14px;flex-wrap:wrap;padding:10px 12px 10px 18px;border-radius:20px;background:var(--panel);border:1px solid var(--line);backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px)}
 .top .orb{width:30px;height:30px}.top .orb i{inset:10px}.top .orb::before,.top .orb::after{display:none}
-.rname{font-weight:700;letter-spacing:.2em;font-size:15px}
+.rname{font-weight:700;letter-spacing:.02em;font-size:18px;background:var(--grad);-webkit-background-clip:text;background-clip:text;color:transparent}
 .codepill{display:flex;align-items:center;gap:10px;padding:8px 8px 8px 14px;border-radius:12px;background:rgba(0,0,0,.35);border:1px solid var(--line);font-family:'JetBrains Mono',monospace;font-weight:700;letter-spacing:.25em;font-size:15px}
 .codepill small{font:500 11px 'Space Grotesk';letter-spacing:.1em;color:var(--mut);text-transform:uppercase}
 .ibtn{width:36px;height:36px;border-radius:10px;border:1px solid var(--line);background:var(--panel2);display:grid;place-items:center;cursor:pointer;font-size:17px;transition:.2s;flex:none}
@@ -102,7 +102,7 @@ input[type=range]::-moz-range-thumb{width:15px;height:15px;border:0;border-radiu
 .empty b{color:var(--txt);font-family:'JetBrains Mono',monospace;letter-spacing:.2em}
 
 .chat{display:flex;flex-direction:column;min-height:0;border-radius:24px;background:var(--panel);border:1px solid var(--line);overflow:hidden}
-.chat h3{padding:16px 18px;font-size:13px;letter-spacing:.14em;text-transform:uppercase;color:var(--mut);border-bottom:1px solid var(--line);display:flex;justify-content:space-between;align-items:center}
+.chat h3{padding:16px 18px;font-size:13px;letter-spacing:.04em;text-transform:uppercase;color:var(--mut);border-bottom:1px solid var(--line);display:flex;justify-content:space-between;align-items:center}
 #msgs{flex:1;overflow:auto;padding:14px 16px;display:flex;flex-direction:column;gap:10px}
 .msg{max-width:92%;animation:pop .3s}
 .msg .who{font-size:11.5px;color:var(--mut);margin:0 4px 3px}
@@ -166,7 +166,7 @@ select option{background:#14142a}
 <!-- ================= LOBBY ================= -->
 <main id="lobby" class="screen">
   <section class="card">
-    <div class="brand"><div class="orb"><i></i></div><h1>ORBIT</h1></div>
+    <div class="brand"><div class="orb"><i></i></div><h1>กนูย Talk</h1></div>
     <p class="tag">ห้องคุยเสียงส่วนตัว · สร้างแล้วคุยได้เลย ไม่ต้องสมัคร ไม่ต้องติดตั้ง</p>
 
     <div class="field">
@@ -209,7 +209,7 @@ select option{background:#14142a}
 <main id="room" class="screen hidden">
   <header class="top">
     <div class="orb"><i></i></div>
-    <span class="rname">ORBIT</span>
+    <span class="rname">กนูย Talk</span>
     <div class="codepill"><small>ห้อง</small><span id="roomCode">------</span><span id="lockIco" class="ico hidden" data-icon="lock"></span>
       <button id="copyBtn" class="ibtn" title="คัดลอกลิงก์เชิญ"><span class="ico" data-icon="copy"></span></button>
     </div>
