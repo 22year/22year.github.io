@@ -1,0 +1,757 @@
+<!doctype html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#06060c">
+<title>ORBIT · ห้องคุยเสียงส่วนตัว</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0' stop-color='%2322d3ee'/%3E%3Cstop offset='1' stop-color='%238b5cf6'/%3E%3C/linearGradient%3E%3C/defs%3E%3Ccircle cx='32' cy='32' r='28' fill='url(%23g)'/%3E%3Ccircle cx='32' cy='32' r='10' fill='%2306060c'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;700&family=Noto+Sans+Thai:wght@400;500;600&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#06060c; --panel:rgba(255,255,255,.045); --panel2:rgba(255,255,255,.07);
+  --line:rgba(255,255,255,.09); --txt:#eef0ff; --mut:#8b90b0;
+  --c1:#22d3ee; --c2:#8b5cf6; --c3:#f472b6; --ok:#34f5c5; --bad:#ff4d6d;
+  --grad:linear-gradient(120deg,var(--c1),var(--c2) 55%,var(--c3));
+  font-family:'Space Grotesk','Noto Sans Thai',system-ui,sans-serif;
+}
+*{box-sizing:border-box;margin:0}
+html,body{height:100%}
+body{background:var(--bg);color:var(--txt);overflow:hidden;-webkit-font-smoothing:antialiased}
+button,input,select{font:inherit;color:inherit}
+.hidden{display:none!important}
+svg{width:1em;height:1em;display:block}
+
+/* ---------- Ambient background ---------- */
+.bg{position:fixed;inset:0;overflow:hidden;z-index:0;pointer-events:none}
+.blob{position:absolute;border-radius:50%;filter:blur(90px);opacity:.5;animation:float 22s ease-in-out infinite}
+.b1{width:46vmax;height:46vmax;background:#1fb6d4;left:-12vmax;top:-14vmax}
+.b2{width:42vmax;height:42vmax;background:#7c3aed;right:-14vmax;top:10vh;animation-delay:-7s}
+.b3{width:36vmax;height:36vmax;background:#db2777;left:20vw;bottom:-22vmax;animation-delay:-13s;opacity:.38}
+@keyframes float{50%{transform:translate(4vmax,3vmax) scale(1.12)}}
+.grid-fx{position:absolute;inset:0;background-image:linear-gradient(var(--line) 1px,transparent 1px),linear-gradient(90deg,var(--line) 1px,transparent 1px);background-size:56px 56px;mask-image:radial-gradient(ellipse at 50% 40%,#000 0%,transparent 70%);opacity:.35}
+.noise{position:absolute;inset:0;background:radial-gradient(circle at 50% 0%,transparent,rgba(6,6,12,.75))}
+
+.screen{position:relative;z-index:1;height:100dvh}
+
+/* ---------- Lobby ---------- */
+#lobby{display:grid;place-items:center;padding:24px;overflow:auto}
+.card{width:100%;max-width:470px;padding:34px 30px 28px;border-radius:28px;background:linear-gradient(160deg,rgba(255,255,255,.08),rgba(255,255,255,.025));border:1px solid var(--line);backdrop-filter:blur(28px) saturate(1.4);-webkit-backdrop-filter:blur(28px) saturate(1.4);box-shadow:0 30px 80px -20px rgba(0,0,0,.7),inset 0 1px 0 rgba(255,255,255,.12)}
+.brand{display:flex;align-items:center;gap:14px;margin-bottom:6px}
+.orb{width:46px;height:46px;border-radius:50%;background:var(--grad);position:relative;box-shadow:0 0 30px rgba(139,92,246,.6);flex:none}
+.orb::before,.orb::after{content:"";position:absolute;inset:-6px;border-radius:50%;border:1.5px solid rgba(34,211,238,.5);animation:ping 2.6s ease-out infinite}
+.orb::after{animation-delay:1.3s}
+.orb i{position:absolute;inset:15px;border-radius:50%;background:var(--bg)}
+@keyframes ping{from{transform:scale(.85);opacity:.9}to{transform:scale(1.7);opacity:0}}
+h1{font-size:30px;letter-spacing:.22em;font-weight:700;background:var(--grad);-webkit-background-clip:text;background-clip:text;color:transparent}
+.tag{color:var(--mut);font-size:14px;margin:6px 0 24px}
+.seg{display:grid;grid-template-columns:1fr 1fr;padding:4px;border-radius:14px;background:rgba(0,0,0,.35);border:1px solid var(--line);margin-bottom:20px}
+.seg button{border:0;background:none;padding:10px;border-radius:10px;cursor:pointer;color:var(--mut);font-weight:600;transition:.25s}
+.seg button.on{background:var(--panel2);color:var(--txt);box-shadow:0 0 0 1px var(--line),0 6px 18px -6px rgba(139,92,246,.6)}
+label{display:block;font-size:12px;color:var(--mut);letter-spacing:.08em;text-transform:uppercase;margin:0 0 7px 2px}
+.field{margin-bottom:16px}
+.inp{width:100%;padding:14px 16px;border-radius:14px;background:rgba(0,0,0,.32);border:1px solid var(--line);outline:none;transition:.2s}
+.inp::placeholder{color:#565a78}
+.inp:focus{border-color:rgba(34,211,238,.7);box-shadow:0 0 0 4px rgba(34,211,238,.12)}
+.inp.code{font-family:'JetBrains Mono',monospace;letter-spacing:.4em;text-transform:uppercase;text-align:center;font-size:20px}
+.cta{width:100%;padding:15px;border:0;border-radius:14px;background:var(--grad);color:#07070d;font-weight:700;font-size:16px;cursor:pointer;margin-top:6px;box-shadow:0 12px 40px -10px rgba(139,92,246,.8);transition:.2s;position:relative;overflow:hidden}
+.cta:hover{transform:translateY(-1px);filter:brightness(1.08)}
+.cta:disabled{opacity:.6;cursor:wait;transform:none}
+.err{margin-top:14px;padding:11px 14px;border-radius:12px;background:rgba(255,77,109,.1);border:1px solid rgba(255,77,109,.35);color:#ff9db0;font-size:14px}
+.foot{display:flex;gap:8px;align-items:flex-start;margin-top:22px;color:var(--mut);font-size:12.5px;line-height:1.5}
+.foot svg{flex:none;margin-top:2px;color:var(--ok);font-size:15px}
+
+/* ---------- Room ---------- */
+#room{display:grid;grid-template-rows:auto 1fr;gap:14px;padding:16px 16px 0}
+.top{display:flex;align-items:center;gap:14px;flex-wrap:wrap;padding:10px 12px 10px 18px;border-radius:20px;background:var(--panel);border:1px solid var(--line);backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px)}
+.top .orb{width:30px;height:30px}.top .orb i{inset:10px}.top .orb::before,.top .orb::after{display:none}
+.rname{font-weight:700;letter-spacing:.2em;font-size:15px}
+.codepill{display:flex;align-items:center;gap:10px;padding:8px 8px 8px 14px;border-radius:12px;background:rgba(0,0,0,.35);border:1px solid var(--line);font-family:'JetBrains Mono',monospace;font-weight:700;letter-spacing:.25em;font-size:15px}
+.codepill small{font:500 11px 'Space Grotesk';letter-spacing:.1em;color:var(--mut);text-transform:uppercase}
+.ibtn{width:36px;height:36px;border-radius:10px;border:1px solid var(--line);background:var(--panel2);display:grid;place-items:center;cursor:pointer;font-size:17px;transition:.2s;flex:none}
+.ibtn:hover{background:rgba(255,255,255,.14)}
+.sp{flex:1}
+.chip{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--mut);padding:7px 12px;border-radius:999px;border:1px solid var(--line);background:rgba(0,0,0,.25)}
+.chip b{color:var(--txt)}
+.dot{width:8px;height:8px;border-radius:50%;background:var(--ok);box-shadow:0 0 10px var(--ok)}
+.main{display:grid;grid-template-columns:1fr 340px;gap:14px;min-height:0;padding-bottom:104px}
+.stage{position:relative;border-radius:24px;background:var(--panel);border:1px solid var(--line);padding:18px;overflow:auto;display:flex}
+#grid{margin:auto;width:100%;display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:14px}
+.tile{--lvl:0;position:relative;min-height:210px;border-radius:22px;background:linear-gradient(160deg,rgba(255,255,255,.07),rgba(255,255,255,.02));border:1.5px solid var(--line);display:grid;place-items:center;transition:border-color .2s,box-shadow .25s,background .25s;animation:pop .45s cubic-bezier(.2,1.3,.4,1)}
+@keyframes pop{from{transform:scale(.8);opacity:0}}
+.tile.speaking{border-color:var(--ok);box-shadow:0 0 0 1px var(--ok),0 0 36px -4px rgba(52,245,197,.55),inset 0 0 40px -18px rgba(52,245,197,.6)}
+.avatar{position:relative;width:92px;height:92px;border-radius:50%;display:grid;place-items:center;font-size:34px;font-weight:700;color:#07070d;text-shadow:0 1px 0 rgba(255,255,255,.3);transition:transform .08s}
+.avatar::after{content:"";position:absolute;inset:-9px;border-radius:50%;border:2px solid var(--ok);opacity:0;transform:scale(calc(.96 + var(--lvl)*.28));transition:opacity .15s,transform .08s}
+.tile.speaking .avatar::after{opacity:.9}
+.tile.speaking .avatar{transform:scale(calc(1 + var(--lvl)*.06))}
+.nm{position:absolute;left:14px;bottom:12px;right:14px;display:flex;align-items:center;gap:8px;font-weight:600;font-size:14px}
+.nm span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding:5px 10px;border-radius:9px;background:rgba(0,0,0,.45);backdrop-filter:blur(8px)}
+.nm em{font-style:normal;color:var(--c1);font-size:11px;letter-spacing:.1em}
+.badges{position:absolute;top:12px;right:12px;display:flex;gap:6px}
+.badge{width:28px;height:28px;border-radius:9px;background:rgba(255,77,109,.18);border:1px solid rgba(255,77,109,.5);color:#ff8aa0;display:grid;place-items:center;font-size:15px}
+.badge[hidden]{display:none}
+.vol{position:absolute;left:14px;right:14px;bottom:50px;opacity:0;transition:.2s}
+.tile:hover .vol,.vol:focus-within{opacity:1}
+@media (hover:none){.vol{opacity:1}}
+input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:5px;border-radius:5px;background:rgba(255,255,255,.18);outline:none}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:15px;height:15px;border-radius:50%;background:#fff;box-shadow:0 0 12px var(--c1)}
+input[type=range]::-moz-range-thumb{width:15px;height:15px;border:0;border-radius:50%;background:#fff}
+.empty{position:absolute;left:0;right:0;bottom:22px;text-align:center;color:var(--mut);font-size:14px;pointer-events:none}
+.empty b{color:var(--txt);font-family:'JetBrains Mono',monospace;letter-spacing:.2em}
+
+.chat{display:flex;flex-direction:column;min-height:0;border-radius:24px;background:var(--panel);border:1px solid var(--line);overflow:hidden}
+.chat h3{padding:16px 18px;font-size:13px;letter-spacing:.14em;text-transform:uppercase;color:var(--mut);border-bottom:1px solid var(--line);display:flex;justify-content:space-between;align-items:center}
+#msgs{flex:1;overflow:auto;padding:14px 16px;display:flex;flex-direction:column;gap:10px}
+.msg{max-width:92%;animation:pop .3s}
+.msg .who{font-size:11.5px;color:var(--mut);margin:0 4px 3px}
+.msg .bub{padding:9px 13px;border-radius:14px 14px 14px 4px;background:var(--panel2);border:1px solid var(--line);font-size:14.5px;line-height:1.45;word-break:break-word;white-space:pre-wrap}
+.msg.me{align-self:flex-end}.msg.me .who{text-align:right}
+.msg.me .bub{border-radius:14px 14px 4px 14px;background:linear-gradient(135deg,rgba(34,211,238,.25),rgba(139,92,246,.3));border-color:rgba(139,92,246,.45)}
+.msg.sys{align-self:center;color:var(--mut);font-size:12px;padding:2px 10px;border-radius:999px;background:rgba(0,0,0,.25)}
+.msg.sys .bub{all:unset}
+.composer{display:flex;gap:8px;padding:12px;border-top:1px solid var(--line)}
+.composer .inp{padding:11px 14px}
+.composer .ibtn{width:44px;height:44px;border:0;background:var(--grad);color:#07070d}
+
+/* ---------- Dock ---------- */
+.dock{position:fixed;z-index:20;left:50%;bottom:max(18px,env(safe-area-inset-bottom));transform:translateX(-50%);display:flex;gap:12px;padding:12px;border-radius:999px;background:rgba(14,14,26,.65);border:1px solid var(--line);backdrop-filter:blur(26px) saturate(1.5);-webkit-backdrop-filter:blur(26px) saturate(1.5);box-shadow:0 20px 60px -10px rgba(0,0,0,.8),inset 0 1px 0 rgba(255,255,255,.1)}
+.dbtn{position:relative;width:56px;height:56px;border-radius:50%;border:1px solid var(--line);background:var(--panel2);display:grid;place-items:center;font-size:23px;cursor:pointer;transition:.2s}
+.dbtn:hover{background:rgba(255,255,255,.15);transform:translateY(-2px)}
+.dbtn.off{background:rgba(255,77,109,.2);border-color:rgba(255,77,109,.6);color:#ff8aa0}
+.dbtn.leave{background:var(--bad);border-color:transparent;color:#fff;width:68px;border-radius:28px}
+.dbtn.leave svg{transform:rotate(135deg)}
+.dbtn.leave:hover{filter:brightness(1.12)}
+.dbtn .unread{position:absolute;top:2px;right:2px;min-width:18px;height:18px;padding:0 5px;border-radius:9px;background:var(--c3);color:#07070d;font-size:11px;font-weight:700;display:grid;place-items:center}
+#chatBtn{display:none}
+
+/* ---------- Modal / toast ---------- */
+dialog{margin:auto;border:1px solid var(--line);border-radius:24px;background:rgba(16,16,30,.92);backdrop-filter:blur(30px);color:var(--txt);padding:26px;width:min(420px,92vw)}
+dialog::backdrop{background:rgba(0,0,0,.6);backdrop-filter:blur(4px)}
+dialog h2{font-size:18px;margin-bottom:18px}
+select.inp{appearance:none;background-image:linear-gradient(45deg,transparent 50%,#8b90b0 50%),linear-gradient(135deg,#8b90b0 50%,transparent 50%);background-position:calc(100% - 20px) 50%,calc(100% - 15px) 50%;background-size:5px 5px;background-repeat:no-repeat}
+select option{background:#14142a}
+.row{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:14px 0}
+.sw{position:relative;width:46px;height:26px;flex:none}
+.sw input{position:absolute;inset:0;opacity:0;cursor:pointer;z-index:1}
+.sw i{position:absolute;inset:0;border-radius:13px;background:rgba(255,255,255,.14);transition:.2s}
+.sw i::after{content:"";position:absolute;left:3px;top:3px;width:20px;height:20px;border-radius:50%;background:#fff;transition:.2s}
+.sw input:checked+i{background:var(--c2)}.sw input:checked+i::after{transform:translateX(20px)}
+.dlgfoot{display:flex;justify-content:flex-end;margin-top:20px}
+.dlgfoot .cta{width:auto;padding:11px 26px;margin:0}
+#toasts{position:fixed;z-index:50;top:18px;left:50%;transform:translateX(-50%);display:flex;flex-direction:column;gap:8px;align-items:center;pointer-events:none}
+.toast{padding:10px 18px;border-radius:999px;background:rgba(18,18,34,.9);border:1px solid var(--line);backdrop-filter:blur(16px);font-size:14px;animation:tin .35s cubic-bezier(.2,1.3,.4,1);box-shadow:0 10px 30px -8px rgba(0,0,0,.7)}
+.toast.warn{border-color:rgba(255,190,80,.5)}
+@keyframes tin{from{transform:translateY(-16px) scale(.9);opacity:0}}
+
+/* ---------- Mobile ---------- */
+@media (max-width:860px){
+  .main{grid-template-columns:1fr}
+  .chat{position:fixed;z-index:15;left:12px;right:12px;top:80px;bottom:100px;background:rgba(12,12,24,.94);backdrop-filter:blur(24px);display:none}
+  #room.chat-open .chat{display:flex}
+  #chatBtn{display:grid}
+  .rname,.chip.hide-m{display:none}
+  .tile{min-height:170px}
+  .avatar{width:74px;height:74px;font-size:28px}
+  #grid{grid-template-columns:repeat(auto-fit,minmax(150px,1fr))}
+  .dock{gap:8px;padding:10px}.dbtn{width:50px;height:50px;font-size:21px}.dbtn.leave{width:60px}
+}
+</style>
+</head>
+<body>
+<div class="bg"><div class="blob b1"></div><div class="blob b2"></div><div class="blob b3"></div><div class="grid-fx"></div><div class="noise"></div></div>
+<div id="toasts"></div>
+
+<!-- ================= LOBBY ================= -->
+<main id="lobby" class="screen">
+  <section class="card">
+    <div class="brand"><div class="orb"><i></i></div><h1>ORBIT</h1></div>
+    <p class="tag">ห้องคุยเสียงส่วนตัว · สร้างแล้วคุยได้เลย ไม่ต้องสมัคร ไม่ต้องติดตั้ง</p>
+
+    <div class="field">
+      <label for="name">ชื่อที่แสดง</label>
+      <input id="name" class="inp" maxlength="24" placeholder="เช่น Nova" autocomplete="off">
+    </div>
+
+    <div class="seg" role="tablist">
+      <button id="tabCreate" class="on" role="tab">สร้างห้อง</button>
+      <button id="tabJoin" role="tab">เข้าร่วมห้อง</button>
+    </div>
+
+    <form id="formCreate">
+      <div class="field">
+        <label for="cPass">รหัสผ่านห้อง (ไม่บังคับ)</label>
+        <input id="cPass" class="inp" type="password" maxlength="40" placeholder="เว้นว่างไว้ถ้าไม่ต้องการ" autocomplete="new-password">
+      </div>
+      <button class="cta" type="submit">สร้างห้องใหม่</button>
+    </form>
+
+    <form id="formJoin" class="hidden">
+      <div class="field">
+        <label for="jCode">รหัสห้อง หรือ ลิงก์เชิญ</label>
+        <input id="jCode" class="inp code" placeholder="••••••" autocomplete="off" spellcheck="false">
+      </div>
+      <div class="field">
+        <label for="jPass">รหัสผ่านห้อง (ถ้ามี)</label>
+        <input id="jPass" class="inp" type="password" maxlength="40" autocomplete="off">
+      </div>
+      <button class="cta" type="submit">เข้าห้อง</button>
+    </form>
+
+    <div id="lobbyErr" class="err hidden"></div>
+
+    <p class="foot"><span class="ico" data-icon="shield"></span><span>เสียงส่งตรงระหว่างอุปกรณ์ (P2P) และเข้ารหัสด้วย DTLS-SRTP ไม่ผ่านเซิร์ฟเวอร์กลาง</span></p>
+  </section>
+</main>
+
+<!-- ================= ROOM ================= -->
+<main id="room" class="screen hidden">
+  <header class="top">
+    <div class="orb"><i></i></div>
+    <span class="rname">ORBIT</span>
+    <div class="codepill"><small>ห้อง</small><span id="roomCode">------</span><span id="lockIco" class="ico hidden" data-icon="lock"></span>
+      <button id="copyBtn" class="ibtn" title="คัดลอกลิงก์เชิญ"><span class="ico" data-icon="copy"></span></button>
+    </div>
+    <div class="sp"></div>
+    <div class="chip hide-m"><span class="dot"></span>P2P เข้ารหัส</div>
+    <div class="chip"><span class="ico" data-icon="users"></span><b id="count">1</b> คน</div>
+  </header>
+
+  <div class="main">
+    <section class="stage">
+      <div id="grid"></div>
+      <div id="empty" class="empty">ส่งรหัสห้อง <b id="emptyCode"></b> หรือกดปุ่มคัดลอกลิงก์ให้เพื่อนเพื่อเริ่มคุย</div>
+    </section>
+    <aside class="chat">
+      <h3>แชตข้อความ <span class="ico" data-icon="chat"></span></h3>
+      <div id="msgs"></div>
+      <form id="chatForm" class="composer">
+        <input id="chatInp" class="inp" maxlength="500" placeholder="พิมพ์ข้อความ…" autocomplete="off">
+        <button class="ibtn" type="submit" title="ส่ง"><span class="ico" data-icon="send"></span></button>
+      </form>
+    </aside>
+  </div>
+
+  <nav class="dock">
+    <button id="muteBtn" class="dbtn" title="ปิด/เปิดไมค์ (M)"><span class="ico" data-icon="mic"></span></button>
+    <button id="deafBtn" class="dbtn" title="ปิด/เปิดเสียงเข้า (D)"><span class="ico" data-icon="headphones"></span></button>
+    <button id="chatBtn" class="dbtn" title="แชต"><span class="ico" data-icon="chat"></span><span id="unread" class="unread hidden">0</span></button>
+    <button id="setBtn" class="dbtn" title="ตั้งค่า"><span class="ico" data-icon="sliders"></span></button>
+    <button id="leaveBtn" class="dbtn leave" title="ออกจากห้อง"><span class="ico" data-icon="phone"></span></button>
+  </nav>
+</main>
+
+<dialog id="dlg">
+  <h2>ตั้งค่า</h2>
+  <label for="devSel">ไมโครโฟน</label>
+  <select id="devSel" class="inp"></select>
+  <div class="row"><span>เสียงแจ้งเตือนคนเข้า/ออก</span><span class="sw"><input id="sfxChk" type="checkbox"><i></i></span></div>
+  <div class="dlgfoot"><button id="dlgClose" class="cta">เรียบร้อย</button></div>
+</dialog>
+
+<script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
+<script>
+(() => {
+'use strict';
+
+/* ================= config ================= */
+const MAX_PEERS = 8; // mesh: แนะนำไม่เกิน 6-8 คน
+const PEER_OPTS = {
+  debug: 0,
+  config: {
+    iceServers: [
+      { urls: 'stun:stun.l.google.com:19302' },
+      { urls: 'stun:global.stun.twilio.com:3478' }
+      // ถ้าเพื่อนบางคนเชื่อมต่อไม่ได้ (NAT เข้มงวด) ให้เพิ่ม TURN ที่นี่:
+      // { urls: 'turn:your.turn.server:3478', username: '...', credential: '...' }
+    ]
+  }
+  // ใช้ PeerServer ของตัวเอง: host:'your.server', port:443, path:'/', secure:true
+};
+
+/* ================= helpers ================= */
+const $ = (s, r = document) => r.querySelector(s);
+const ICONS = {
+  mic:'<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/>',
+  micoff:'<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3M3 3l18 18"/>',
+  headphones:'<path d="M4 15v-3a8 8 0 0 1 16 0v3"/><rect x="3" y="14" width="4" height="6" rx="1.5"/><rect x="17" y="14" width="4" height="6" rx="1.5"/>',
+  headphonesoff:'<path d="M4 15v-3a8 8 0 0 1 16 0v3"/><rect x="3" y="14" width="4" height="6" rx="1.5"/><rect x="17" y="14" width="4" height="6" rx="1.5"/><path d="M3 3l18 18"/>',
+  phone:'<path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1 1 .4 1.9.7 2.8a2 2 0 0 1-.5 2.1L8.1 9.9a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.4c.9.3 1.8.6 2.8.7a2 2 0 0 1 1.7 2z"/>',
+  sliders:'<path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M20 18h0"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="18" r="2"/>',
+  copy:'<rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V6a2 2 0 0 1 2-2h9"/>',
+  chat:'<path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z"/>',
+  send:'<path d="M22 2L11 13M22 2l-7 20-4-9-9-4 20-7z"/>',
+  lock:'<rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/>',
+  users:'<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0M16 4.5a3.5 3.5 0 0 1 0 7M18 14.5a6.5 6.5 0 0 1 3.5 5.5"/>',
+  shield:'<path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/><path d="M9 12l2 2 4-4"/>'
+};
+const icon = n => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${ICONS[n]}</svg>`;
+const setIcon = (el, n) => { el.innerHTML = icon(n); };
+document.querySelectorAll('[data-icon]').forEach(el => setIcon(el, el.dataset.icon));
+
+const store = {
+  get(k, d) { try { const v = localStorage.getItem(k); return v === null ? d : v; } catch { return d; } },
+  set(k, v) { try { localStorage.setItem(k, v); } catch {} }
+};
+const CHARS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+const ALNUM = 'abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789';
+const rnd = (n, set) => { const a = new Uint32Array(n); crypto.getRandomValues(a); return [...a].map(v => set[v % set.length]).join(''); };
+const genCode = () => rnd(6, CHARS);
+const cleanName = n => String(n || '').trim().slice(0, 24) || 'ผู้เข้าร่วม';
+const hue = s => { let h = 0; for (const c of s) h = (h * 31 + c.codePointAt(0)) % 360; return h; };
+const initials = s => { const t = [...s.trim()]; return (t[0] || '?').toUpperCase(); };
+const parseCode = v => { v = String(v || ''); if (v.includes('#')) v = v.split('#').pop(); return v.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 6); };
+
+function toast(msg, type = '') {
+  const t = document.createElement('div');
+  t.className = 'toast ' + type; t.textContent = msg;
+  $('#toasts').append(t);
+  setTimeout(() => { t.style.transition = '.3s'; t.style.opacity = 0; setTimeout(() => t.remove(), 300); }, 3200);
+}
+
+/* ================= state ================= */
+const S = {
+  peer: null, local: null, id: '', isHost: false, code: '', hostId: '', pass: '', secret: '',
+  name: '', muted: false, deaf: false, prevMuted: false,
+  parts: new Map(), pending: new Map(), pendingJoin: null,
+  deviceId: store.get('pvc.dev', ''), sfx: store.get('pvc.sfx', '1') === '1',
+  ctx: null, raf: 0, unread: 0
+};
+
+/* ================= sounds ================= */
+function beep(freqs) {
+  if (!S.sfx || !S.ctx) return;
+  const t = S.ctx.currentTime;
+  freqs.forEach((f, i) => {
+    const o = S.ctx.createOscillator(), g = S.ctx.createGain(), s = t + i * .09;
+    o.type = 'sine'; o.frequency.value = f;
+    g.gain.setValueAtTime(0, s);
+    g.gain.linearRampToValueAtTime(.08, s + .02);
+    g.gain.exponentialRampToValueAtTime(.0001, s + .18);
+    o.connect(g).connect(S.ctx.destination); o.start(s); o.stop(s + .2);
+  });
+}
+
+/* ================= audio analysis ================= */
+function makeAnalyser(stream) {
+  const src = S.ctx.createMediaStreamSource(stream);
+  const an = S.ctx.createAnalyser(); an.fftSize = 512;
+  src.connect(an);
+  return { an, buf: new Uint8Array(an.fftSize) };
+}
+function loop() {
+  const now = performance.now();
+  S.parts.forEach(p => {
+    if (!p.an || !p.el) return;
+    p.an.an.getByteTimeDomainData(p.an.buf);
+    let s = 0;
+    for (const v of p.an.buf) { const x = (v - 128) / 128; s += x * x; }
+    const rms = Math.sqrt(s / p.an.buf.length);
+    if (rms > 0.025 && !p.muted) p.hold = now + 260;
+    const sp = now < p.hold;
+    if (sp !== p.speaking) { p.speaking = sp; p.el.classList.toggle('speaking', sp); }
+    p.el.style.setProperty('--lvl', sp ? Math.min(1, rms * 5).toFixed(2) : 0);
+  });
+  S.raf = requestAnimationFrame(loop);
+}
+
+/* ================= participants / tiles ================= */
+function buildTile(p) {
+  const el = document.createElement('div');
+  el.className = 'tile';
+  el.innerHTML = `
+    <div class="avatar"></div>
+    <div class="badges"><span class="badge b-mute" hidden>${icon('micoff')}</span><span class="badge b-deaf" hidden>${icon('headphonesoff')}</span></div>
+    ${p.self ? '' : '<div class="vol" title="ระดับเสียง"><input type="range" min="0" max="100" value="100"></div>'}
+    <div class="nm"><span class="n"></span>${p.self ? '<em>YOU</em>' : ''}</div>`;
+  const r = $('input[type=range]', el);
+  if (r) r.addEventListener('input', () => { p.vol = r.value / 100; if (p.audio) p.audio.volume = p.vol; });
+  p.el = el; $('#grid').append(el); renderTile(p);
+}
+function renderTile(p) {
+  if (!p.el) return;
+  const h = hue(p.name), av = $('.avatar', p.el);
+  av.style.background = `linear-gradient(135deg,hsl(${h} 90% 62%),hsl(${(h + 60) % 360} 90% 58%))`;
+  av.textContent = initials(p.name);
+  $('.n', p.el).textContent = p.name;
+  $('.b-mute', p.el).hidden = !p.muted;
+  $('.b-deaf', p.el).hidden = !p.deaf;
+}
+function ensurePart(id, info = {}) {
+  let p = S.parts.get(id);
+  if (!p) {
+    p = { id, name: 'ผู้เข้าร่วม', muted: false, deaf: false, self: id === S.id, conn: null, call: null, audio: null, stream: null,
+          an: null, speaking: false, hold: 0, vol: 1, el: null, ok: false, announced: false };
+    S.parts.set(id, p); buildTile(p);
+  }
+  updatePart(p, info);
+  updateCount();
+  return p;
+}
+function updatePart(p, i) {
+  if (i.name !== undefined) p.name = cleanName(i.name);
+  if (i.muted !== undefined) p.muted = !!i.muted;
+  if (i.deaf !== undefined) p.deaf = !!i.deaf;
+  renderTile(p);
+}
+function updateCount() {
+  const n = S.parts.size;
+  $('#count').textContent = n;
+  $('#empty').classList.toggle('hidden', n > 1);
+}
+function trust(p, conn) { p.conn = conn; p.ok = true; conn._ok = true; }
+
+function attachStream(id, stream) {
+  const p = ensurePart(id);
+  if (p.stream && p.stream.id === stream.id) return;
+  p.stream = stream;
+  if (!p.audio) { p.audio = new Audio(); p.audio.autoplay = true; }
+  p.audio.srcObject = stream; p.audio.muted = S.deaf; p.audio.volume = p.vol;
+  p.audio.play().catch(() => {
+    toast('แตะที่หน้าจอ 1 ครั้งเพื่อเปิดเสียง', 'warn');
+    document.addEventListener('click', () => p.audio.play().catch(() => {}), { once: true });
+  });
+  try { p.an = makeAnalyser(stream); } catch {}
+}
+
+function dropPeer(id, conn) {
+  const p = S.parts.get(id);
+  if (!p || p.self) return;
+  if (conn && p.conn && p.conn !== conn) return;
+  try { p.call && p.call.close(); } catch {}
+  if (p.audio) { p.audio.pause(); p.audio.srcObject = null; }
+  p.el && p.el.remove();
+  S.parts.delete(id);
+  updateCount();
+  if (p.ok) {
+    sys(`${p.name} ออกจากห้อง`); beep([520, 390]);
+    if (id === S.hostId) toast('เจ้าของห้องออกไปแล้ว — คนในห้องยังคุยต่อได้ แต่คนใหม่จะเข้าไม่ได้', 'warn');
+  }
+}
+
+/* ================= networking ================= */
+const bcast = m => S.parts.forEach(p => { if (p.ok && p.conn && p.conn.open) p.conn.send(m); });
+const myState = () => ({ t: 'state', name: S.name, muted: S.muted, deaf: S.deaf });
+
+function wireConn(conn) {
+  conn.on('data', m => onMsg(conn, m));
+  conn.on('close', () => dropPeer(conn.peer, conn));
+  conn.on('error', () => dropPeer(conn.peer, conn));
+}
+
+function verify(conn, info, announce) {
+  const existed = S.parts.has(conn.peer);
+  const p = ensurePart(conn.peer, info);
+  trust(p, conn);
+  if (announce && !p.announced) { p.announced = true; sys(`${p.name} เข้าห้อง`); beep([440, 660]); }
+  const c = S.pending.get(conn.peer);
+  if (c) { S.pending.delete(conn.peer); acceptCall(c); }
+  return p;
+}
+
+function onMsg(conn, m) {
+  if (!m || typeof m !== 'object') return;
+  switch (m.t) {
+    case 'join': {
+      if (!S.isHost) { conn.close(); return; }
+      if ((m.pass || '') !== S.pass) { conn.send({ t: 'denied', reason: 'รหัสผ่านห้องไม่ถูกต้อง' }); setTimeout(() => conn.close(), 400); return; }
+      if (S.parts.size >= MAX_PEERS) { conn.send({ t: 'denied', reason: 'ห้องเต็มแล้ว' }); setTimeout(() => conn.close(), 400); return; }
+      const peers = [...S.parts.values()].filter(p => p.ok || p.self).map(p => ({ id: p.id, name: p.name, muted: p.muted, deaf: p.deaf }));
+      verify(conn, { name: m.name, muted: m.muted, deaf: m.deaf }, true);
+      conn.send({ t: 'welcome', secret: S.secret, peers });
+      break;
+    }
+    case 'welcome': S.pendingJoin && S.pendingJoin.res(m); break;
+    case 'denied': S.pendingJoin && S.pendingJoin.rej(String(m.reason || 'เข้าห้องไม่ได้')); break;
+    case 'hello':
+      if (!S.secret || m.secret !== S.secret) { conn.close(); return; }
+      verify(conn, { name: m.name, muted: m.muted, deaf: m.deaf }, true);
+      conn.send(myState());
+      break;
+    case 'state':
+      if (!conn._ok) return;
+      { const p = S.parts.get(conn.peer); if (p) updatePart(p, m); }
+      break;
+    case 'chat':
+      if (!conn._ok) return;
+      { const p = S.parts.get(conn.peer); addChat({ name: p ? p.name : '?', text: String(m.text || '').slice(0, 500) }); }
+      break;
+  }
+}
+
+function acceptCall(call) {
+  call.answer(S.local);
+  const p = ensurePart(call.peer);
+  p.call = call;
+  call.on('stream', s => attachStream(call.peer, s));
+}
+function callPeer(id) {
+  const call = S.peer.call(id, S.local);
+  const p = ensurePart(id);
+  p.call = call;
+  call.on('stream', s => attachStream(id, s));
+}
+
+function openPeer(id) {
+  return new Promise((res, rej) => {
+    const p = new Peer(id, PEER_OPTS);
+    const t = setTimeout(() => bad(Object.assign(new Error('timeout'), { type: 'timeout' })), 12000);
+    const ok = () => { clearTimeout(t); p.off('error', bad); res(p); };
+    const bad = e => { clearTimeout(t); p.off('open', ok); try { p.destroy(); } catch {} rej(e); };
+    p.once('open', ok); p.once('error', bad);
+  });
+}
+
+function bindPeer() {
+  const peer = S.peer;
+  peer.on('error', e => {
+    if (e.type === 'peer-unavailable') { if (S.pendingJoin) S.pendingJoin.rej(new Error('notfound')); return; }
+    toast('สัญญาณเซิร์ฟเวอร์มีปัญหา กำลังลองใหม่…', 'warn');
+  });
+  peer.on('disconnected', () => setTimeout(() => { if (S.peer === peer && !peer.destroyed) { try { peer.reconnect(); } catch {} } }, 1500));
+  peer.on('connection', conn => { wireConn(conn); setTimeout(() => { if (!conn._ok) conn.close(); }, 10000); });
+  peer.on('call', call => {
+    const p = S.parts.get(call.peer);
+    if (p && p.ok) { acceptCall(call); return; }
+    S.pending.set(call.peer, call);
+    setTimeout(() => { if (S.pending.get(call.peer) === call) { S.pending.delete(call.peer); call.close(); } }, 10000);
+  });
+}
+
+async function joinHost() {
+  const conn = S.peer.connect(S.hostId, { reliable: true });
+  wireConn(conn);
+  const welcome = await new Promise((res, rej) => {
+    const t = setTimeout(() => done(new Error('notfound')), 12000);
+    const done = (err, val) => { clearTimeout(t); S.pendingJoin = null; err ? rej(err) : res(val); };
+    S.pendingJoin = { res: m => done(null, m), rej: r => done(r instanceof Error ? r : new Error('denied:' + r)) };
+    conn.on('open', () => conn.send({ t: 'join', name: S.name, pass: S.pass, muted: S.muted, deaf: S.deaf }));
+  });
+  S.secret = welcome.secret;
+  for (const info of welcome.peers) {
+    const p = ensurePart(info.id, info);
+    p.announced = true;
+    if (info.id === S.hostId) trust(p, conn);
+    else {
+      const c = S.peer.connect(info.id, { reliable: true });
+      wireConn(c); trust(p, c);
+      c.on('open', () => c.send({ t: 'hello', secret: S.secret, name: S.name, muted: S.muted, deaf: S.deaf }));
+    }
+    callPeer(info.id);
+  }
+}
+
+/* ================= mic ================= */
+const getMic = id => navigator.mediaDevices.getUserMedia({
+  audio: { deviceId: id ? { exact: id } : undefined, echoCancellation: true, noiseSuppression: true, autoGainControl: true }
+});
+
+function applyMute() {
+  S.local && S.local.getAudioTracks().forEach(t => { t.enabled = !S.muted; });
+  const me = S.parts.get(S.id);
+  if (me) { me.muted = S.muted; me.deaf = S.deaf; renderTile(me); }
+  const mb = $('#muteBtn'), db = $('#deafBtn');
+  mb.classList.toggle('off', S.muted); setIcon($('.ico', mb), S.muted ? 'micoff' : 'mic');
+  db.classList.toggle('off', S.deaf); setIcon($('.ico', db), S.deaf ? 'headphonesoff' : 'headphones');
+  S.parts.forEach(p => { if (p.audio) p.audio.muted = S.deaf; });
+  bcast(myState());
+}
+function toggleMute() {
+  if (S.deaf) { S.deaf = false; S.muted = false; } else S.muted = !S.muted;
+  applyMute(); beep(S.muted ? [400] : [600]);
+}
+function toggleDeaf() {
+  if (!S.deaf) { S.prevMuted = S.muted; S.deaf = true; S.muted = true; }
+  else { S.deaf = false; S.muted = S.prevMuted; }
+  applyMute(); beep(S.deaf ? [400, 300] : [500, 650]);
+}
+
+async function switchDevice(id) {
+  try {
+    const stream = await getMic(id);
+    const track = stream.getAudioTracks()[0];
+    track.enabled = !S.muted;
+    S.parts.forEach(p => {
+      const sender = p.call && p.call.peerConnection && p.call.peerConnection.getSenders().find(s => s.track && s.track.kind === 'audio');
+      if (sender) sender.replaceTrack(track);
+    });
+    S.local.getTracks().forEach(t => t.stop());
+    S.local = stream; S.deviceId = id; store.set('pvc.dev', id);
+    const me = S.parts.get(S.id); if (me) me.an = makeAnalyser(stream);
+    toast('เปลี่ยนไมโครโฟนแล้ว');
+  } catch { toast('เปลี่ยนไมโครโฟนไม่สำเร็จ', 'warn'); }
+}
+async function fillDevices() {
+  const sel = $('#devSel'); sel.innerHTML = '';
+  try {
+    const list = (await navigator.mediaDevices.enumerateDevices()).filter(d => d.kind === 'audioinput');
+    const cur = S.local && S.local.getAudioTracks()[0] && S.local.getAudioTracks()[0].getSettings().deviceId;
+    list.forEach((d, i) => {
+      const o = document.createElement('option');
+      o.value = d.deviceId; o.textContent = d.label || `ไมโครโฟน ${i + 1}`;
+      if (d.deviceId === cur) o.selected = true;
+      sel.append(o);
+    });
+  } catch {}
+}
+
+/* ================= chat ================= */
+function addChat({ name, text, self, system }) {
+  const box = $('#msgs');
+  const m = document.createElement('div');
+  m.className = 'msg' + (self ? ' me' : '') + (system ? ' sys' : '');
+  if (!system) { const w = document.createElement('div'); w.className = 'who'; w.textContent = self ? 'คุณ' : name; m.append(w); }
+  const b = document.createElement('div'); b.className = 'bub'; b.textContent = text; m.append(b);
+  box.append(m); box.scrollTop = box.scrollHeight;
+  if (!self && !system && window.matchMedia('(max-width:860px)').matches && !$('#room').classList.contains('chat-open')) {
+    S.unread++; const u = $('#unread'); u.textContent = S.unread; u.classList.remove('hidden');
+  }
+}
+const sys = text => addChat({ text, system: true });
+
+/* ================= enter / leave ================= */
+function setBusy(b) {
+  document.querySelectorAll('#lobby .cta').forEach(x => {
+    if (b) { x.dataset.t = x.textContent; x.textContent = 'กำลังเชื่อมต่อ…'; }
+    else if (x.dataset.t) { x.textContent = x.dataset.t; }
+    x.disabled = b;
+  });
+}
+function showErr(msg) { const e = $('#lobbyErr'); e.textContent = msg; e.classList.toggle('hidden', !msg); }
+function errMsg(e) {
+  const m = String((e && e.message) || ''), n = e && e.name;
+  if (m === 'mic' || n === 'NotAllowedError' || n === 'NotFoundError') return 'ไม่สามารถเข้าถึงไมโครโฟนได้ — กรุณากดอนุญาตการใช้ไมค์ในเบราว์เซอร์';
+  if (m === 'notfound' || (e && e.type === 'peer-unavailable')) return 'ไม่พบห้องนี้ ตรวจสอบรหัสห้องอีกครั้ง (หรือเจ้าของห้องยังไม่ได้เปิดอยู่)';
+  if (m.startsWith('denied:')) return m.slice(7);
+  if (e && ['timeout', 'network', 'server-error', 'socket-error', 'socket-closed', 'browser-incompatible'].includes(e.type)) return 'เชื่อมต่อเซิร์ฟเวอร์สัญญาณ (PeerJS) ไม่ได้ [' + e.type + '] — ลองรีเฟรช, ปิดตัวบล็อกโฆษณา/VPN, หรือเปลี่ยนเครือข่าย แล้วลองใหม่';
+  return 'เกิดข้อผิดพลาด: ' + (m || n || (e && e.type) || 'ไม่ทราบสาเหตุ');
+}
+
+async function enter({ create, code, pass, name }) {
+  showErr('');
+  if (typeof Peer === 'undefined') return showErr('โหลดไลบรารี PeerJS ไม่สำเร็จ ตรวจสอบอินเทอร์เน็ตแล้วรีเฟรช');
+  if (location.protocol === 'file:') showErr('คุณเปิดไฟล์จากเครื่องโดยตรง — แนะนำให้เปิดผ่านลิงก์ GitHub Pages (HTTPS) เพื่อให้ไมค์ทำงานได้เสถียร');
+  if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) return showErr('เบราว์เซอร์นี้ไม่รองรับไมโครโฟน (ต้องเปิดผ่าน HTTPS)');
+  S.name = cleanName(name); store.set('pvc.name', S.name);
+  S.pass = pass || ''; S.isHost = create;
+  setBusy(true);
+  try {
+    const AC = window.AudioContext || window.webkitAudioContext;
+    S.ctx = S.ctx || new AC(); await S.ctx.resume();
+    try { S.local = await getMic(S.deviceId); } catch (e) { if (S.deviceId) { S.deviceId = ''; S.local = await getMic(''); } else throw e; }
+
+    if (create) {
+      let peer = null;
+      for (let i = 0; i < 6 && !peer; i++) {
+        const c = genCode();
+        try { peer = await openPeer('pvc-' + c); code = c; } catch (e) { if (e.type !== 'unavailable-id') throw e; }
+      }
+      if (!peer) throw new Error('สร้างรหัสห้องไม่สำเร็จ');
+      S.peer = peer; S.secret = rnd(16, ALNUM);
+      S.code = code; S.hostId = 'pvc-' + code; S.id = S.hostId;
+    } else {
+      S.code = code; S.hostId = 'pvc-' + code; S.id = 'pvm-' + code + '-' + rnd(8, ALNUM);
+      S.peer = await openPeer(S.id);
+    }
+    bindPeer();
+
+    const me = ensurePart(S.id, { name: S.name });
+    me.ok = true; me.announced = true; me.an = makeAnalyser(S.local);
+    if (!create) await joinHost();
+
+    S.muted = false; S.deaf = false; applyMute();
+    $('#roomCode').textContent = S.code; $('#emptyCode').textContent = S.code;
+    $('#lockIco').classList.toggle('hidden', !S.pass);
+    $('#lobby').classList.add('hidden'); $('#room').classList.remove('hidden');
+    history.replaceState(null, '', '#' + S.code);
+    sys(create ? 'สร้างห้องแล้ว — ส่งรหัสห้องให้เพื่อนได้เลย' : 'เข้าห้องสำเร็จ');
+    beep([440, 660, 880]);
+    cancelAnimationFrame(S.raf); loop();
+  } catch (e) {
+    console.error(e);
+    teardown();
+    showErr(errMsg(e));
+  } finally { setBusy(false); }
+}
+
+function teardown() {
+  cancelAnimationFrame(S.raf);
+  try { S.peer && S.peer.destroy(); } catch {}
+  S.local && S.local.getTracks().forEach(t => t.stop());
+  S.parts.forEach(p => { if (p.audio) { p.audio.pause(); p.audio.srcObject = null; } });
+  S.parts.clear(); S.pending.clear();
+  Object.assign(S, { peer: null, local: null, id: '', code: '', hostId: '', secret: '', pass: '', muted: false, deaf: false, pendingJoin: null, unread: 0 });
+  $('#grid').innerHTML = ''; $('#msgs').innerHTML = '';
+  $('#room').classList.remove('chat-open'); $('#unread').classList.add('hidden');
+}
+function leave() {
+  teardown();
+  $('#room').classList.add('hidden'); $('#lobby').classList.remove('hidden');
+  history.replaceState(null, '', location.pathname + location.search);
+  beep([500, 330]);
+}
+
+/* ================= UI wiring ================= */
+const nameInp = $('#name');
+nameInp.value = store.get('pvc.name', '');
+const needName = () => { if (!nameInp.value.trim()) { nameInp.focus(); showErr('ใส่ชื่อที่ต้องการแสดงก่อนนะครับ'); return false; } return true; };
+
+function tab(join) {
+  $('#tabCreate').classList.toggle('on', !join); $('#tabJoin').classList.toggle('on', join);
+  $('#formCreate').classList.toggle('hidden', join); $('#formJoin').classList.toggle('hidden', !join);
+  showErr('');
+}
+$('#tabCreate').onclick = () => tab(false);
+$('#tabJoin').onclick = () => tab(true);
+
+$('#formCreate').addEventListener('submit', e => { e.preventDefault(); if (needName()) enter({ create: true, pass: $('#cPass').value, name: nameInp.value }); });
+$('#formJoin').addEventListener('submit', e => {
+  e.preventDefault(); if (!needName()) return;
+  const code = parseCode($('#jCode').value);
+  if (code.length !== 6) return showErr('รหัสห้องต้องมี 6 ตัวอักษร');
+  enter({ create: false, code, pass: $('#jPass').value, name: nameInp.value });
+});
+$('#jCode').addEventListener('input', e => { const v = e.target.value; e.target.value = v.includes('#') || v.length > 6 ? parseCode(v) : v.toUpperCase(); });
+
+// เปิดจากลิงก์เชิญ  (…/#ABC123)
+const hc = parseCode(location.hash);
+if (hc.length === 6) { $('#jCode').value = hc; tab(true); }
+
+$('#copyBtn').onclick = async () => {
+  const url = location.origin + location.pathname + '#' + S.code;
+  try { await navigator.clipboard.writeText(url); } catch {
+    const t = document.createElement('textarea'); t.value = url; document.body.append(t); t.select(); document.execCommand('copy'); t.remove();
+  }
+  toast(S.pass ? 'คัดลอกลิงก์แล้ว (อย่าลืมบอกรหัสผ่านห้องด้วย)' : 'คัดลอกลิงก์เชิญแล้ว');
+};
+$('#muteBtn').onclick = toggleMute;
+$('#deafBtn').onclick = toggleDeaf;
+$('#leaveBtn').onclick = leave;
+$('#chatBtn').onclick = () => {
+  const r = $('#room'); r.classList.toggle('chat-open');
+  if (r.classList.contains('chat-open')) { S.unread = 0; $('#unread').classList.add('hidden'); $('#chatInp').focus(); }
+};
+$('#setBtn').onclick = async () => { $('#sfxChk').checked = S.sfx; await fillDevices(); $('#dlg').showModal(); };
+$('#dlgClose').onclick = () => $('#dlg').close();
+$('#devSel').onchange = e => switchDevice(e.target.value);
+$('#sfxChk').onchange = e => { S.sfx = e.target.checked; store.set('pvc.sfx', S.sfx ? '1' : '0'); };
+
+$('#chatForm').addEventListener('submit', e => {
+  e.preventDefault();
+  const text = $('#chatInp').value.trim().slice(0, 500);
+  if (!text) return;
+  bcast({ t: 'chat', text }); addChat({ self: true, text });
+  $('#chatInp').value = '';
+});
+
+document.addEventListener('keydown', e => {
+  if (!S.peer || e.target.matches('input,textarea,select') || e.ctrlKey || e.metaKey || e.altKey) return;
+  if (e.key === 'm' || e.key === 'M') toggleMute();
+  if (e.key === 'd' || e.key === 'D') toggleDeaf();
+});
+window.addEventListener('beforeunload', () => { try { S.peer && S.peer.destroy(); } catch {} });
+})();
+</script>
+</body>
+</html>
