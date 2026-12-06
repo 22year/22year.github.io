@@ -145,6 +145,41 @@ select option{background:#14142a}
 .toast.warn{border-color:rgba(255,190,80,.5)}
 @keyframes tin{from{transform:translateY(-16px) scale(.9);opacity:0}}
 
+/* ---------- Lobby layout / room table ---------- */
+.lobbywrap{margin:auto;width:100%;max-width:1080px;display:grid;grid-template-columns:minmax(0,440px) minmax(0,1fr);gap:20px;align-items:start}
+.rooms{padding:26px 24px 22px;min-height:360px;display:flex;flex-direction:column}
+.rhead{display:flex;align-items:center;gap:10px;margin-bottom:14px}
+.rhead h2{font-size:18px;font-weight:700;flex:1}
+.rhead .num{font-size:12px;padding:3px 10px;border-radius:999px;background:var(--panel2);border:1px solid var(--line);color:var(--mut)}
+.twrap{overflow:auto;flex:1;display:flex;flex-direction:column;border-radius:16px;border:1px solid var(--line);background:rgba(0,0,0,.2);max-height:520px}
+table{width:100%;border-collapse:collapse;font-size:14.5px}
+th{position:sticky;top:0;background:rgba(14,14,26,.95);text-align:left;font-size:11.5px;letter-spacing:.02em;color:var(--mut);font-weight:600;padding:11px 14px;border-bottom:1px solid var(--line)}
+td{padding:12px 14px;border-bottom:1px solid rgba(255,255,255,.05);vertical-align:middle}
+tbody tr:last-child td{border-bottom:0}
+tbody tr:hover{background:rgba(255,255,255,.04)}
+.rn{font-weight:600;word-break:break-word}
+.rn small{display:block;color:var(--mut);font:500 11.5px 'JetBrains Mono',monospace;letter-spacing:.18em;margin-top:2px}
+.lk{display:inline-flex;align-items:center;gap:6px;font-size:12.5px;padding:4px 10px;border-radius:999px;border:1px solid var(--line);color:var(--mut);white-space:nowrap}
+.lk svg{font-size:13px}
+.lk.l{color:#ffc46b;border-color:rgba(255,196,107,.4);background:rgba(255,196,107,.08)}
+.lk.o{color:var(--ok);border-color:rgba(52,245,197,.35);background:rgba(52,245,197,.07)}
+.jb{padding:8px 16px;border-radius:11px;border:0;background:var(--grad);color:#07070d;font-weight:700;cursor:pointer;white-space:nowrap}
+.jb:hover{filter:brightness(1.1)}
+.jb:disabled{opacity:.4;cursor:not-allowed;filter:grayscale(.6)}
+.rmsg{margin:auto;text-align:center;color:var(--mut);padding:36px 12px;font-size:14px;line-height:1.7}
+.ghost{padding:11px 20px;border-radius:12px;border:1px solid var(--line);background:var(--panel2);cursor:pointer;margin-right:10px}
+.dbtn.on{background:var(--grad);color:#07070d;border-color:transparent;box-shadow:0 0 24px -4px rgba(139,92,246,.9)}
+.presets{display:grid;grid-template-columns:repeat(2,1fr);gap:10px;margin-bottom:6px}
+.pre{padding:12px 10px;border-radius:14px;border:1px solid var(--line);background:var(--panel);cursor:pointer;text-align:center;font-weight:600;transition:.2s}
+.pre:hover{background:var(--panel2)}
+.pre.on{border-color:var(--c2);background:linear-gradient(135deg,rgba(34,211,238,.18),rgba(139,92,246,.28));box-shadow:0 0 22px -8px var(--c2)}
+.pre small{display:block;font-weight:400;color:var(--mut);font-size:11.5px;margin-top:3px}
+.note{font-size:12.5px;color:var(--mut);line-height:1.55;margin-top:12px}
+.nm em.fxl{letter-spacing:0;color:var(--c3)}
+#customBox{margin-top:14px}
+#customBox label b{color:var(--txt)}
+@media (max-width:900px){.lobbywrap{grid-template-columns:1fr;max-width:470px}.hide-s{display:none}}
+
 /* ---------- Mobile ---------- */
 @media (max-width:860px){
   .main{grid-template-columns:1fr}
@@ -165,6 +200,7 @@ select option{background:#14142a}
 
 <!-- ================= LOBBY ================= -->
 <main id="lobby" class="screen">
+  <div class="lobbywrap">
   <section class="card">
     <div class="brand"><div class="orb"><i></i></div><h1>กนูย Talk</h1></div>
     <p class="tag">ห้องคุยเสียงส่วนตัว · สร้างแล้วคุยได้เลย ไม่ต้องสมัคร ไม่ต้องติดตั้ง</p>
@@ -181,9 +217,14 @@ select option{background:#14142a}
 
     <form id="formCreate">
       <div class="field">
+        <label for="cRoom">ชื่อห้อง (ไม่บังคับ)</label>
+        <input id="cRoom" class="inp" maxlength="30" placeholder="เช่น ห้องเกมวันศุกร์" autocomplete="off">
+      </div>
+      <div class="field">
         <label for="cPass">รหัสผ่านห้อง (ไม่บังคับ)</label>
         <input id="cPass" class="inp" type="password" maxlength="40" placeholder="เว้นว่างไว้ถ้าไม่ต้องการ" autocomplete="new-password">
       </div>
+      <div class="row"><span>แสดงห้องนี้ในตารางห้องที่เปิดอยู่</span><span class="sw"><input id="cList" type="checkbox" checked><i></i></span></div>
       <button class="cta" type="submit">สร้างห้องใหม่</button>
     </form>
 
@@ -203,6 +244,21 @@ select option{background:#14142a}
 
     <p class="foot"><span class="ico" data-icon="shield"></span><span>เสียงส่งตรงระหว่างอุปกรณ์ (P2P) และเข้ารหัสด้วย DTLS-SRTP ไม่ผ่านเซิร์ฟเวอร์กลาง</span></p>
   </section>
+
+  <section class="card rooms">
+    <div class="rhead">
+      <h2>ห้องที่เปิดอยู่</h2><span class="num" id="roomNum">0</span>
+      <button id="roomRefresh" class="ibtn" title="รีเฟรชรายการ"><span class="ico" data-icon="refresh"></span></button>
+    </div>
+    <div class="twrap">
+      <table>
+        <thead><tr><th>ห้อง</th><th class="hide-s">เจ้าของ</th><th>คน</th><th>สถานะ</th><th></th></tr></thead>
+        <tbody id="roomRows"></tbody>
+      </table>
+      <div id="roomMsg" class="rmsg">กำลังโหลดรายการห้อง…</div>
+    </div>
+  </section>
+  </div>
 </main>
 
 <!-- ================= ROOM ================= -->
@@ -213,6 +269,7 @@ select option{background:#14142a}
     <div class="codepill"><small>ห้อง</small><span id="roomCode">------</span><span id="lockIco" class="ico hidden" data-icon="lock"></span>
       <button id="copyBtn" class="ibtn" title="คัดลอกลิงก์เชิญ"><span class="ico" data-icon="copy"></span></button>
     </div>
+    <div id="roomTitleChip" class="chip hide-m hidden"><b id="roomTitle"></b></div>
     <div class="sp"></div>
     <div class="chip hide-m"><span class="dot"></span>P2P เข้ารหัส</div>
     <div class="chip"><span class="ico" data-icon="users"></span><b id="count">1</b> คน</div>
@@ -236,6 +293,7 @@ select option{background:#14142a}
   <nav class="dock">
     <button id="muteBtn" class="dbtn" title="ปิด/เปิดไมค์ (M)"><span class="ico" data-icon="mic"></span></button>
     <button id="deafBtn" class="dbtn" title="ปิด/เปิดเสียงเข้า (D)"><span class="ico" data-icon="headphones"></span></button>
+    <button id="fxBtn" class="dbtn" title="เปลี่ยนเสียง"><span class="ico" data-icon="wand"></span></button>
     <button id="chatBtn" class="dbtn" title="แชต"><span class="ico" data-icon="chat"></span><span id="unread" class="unread hidden">0</span></button>
     <button id="setBtn" class="dbtn" title="ตั้งค่า"><span class="ico" data-icon="sliders"></span></button>
     <button id="leaveBtn" class="dbtn leave" title="ออกจากห้อง"><span class="ico" data-icon="phone"></span></button>
@@ -248,6 +306,29 @@ select option{background:#14142a}
   <select id="devSel" class="inp"></select>
   <div class="row"><span>เสียงแจ้งเตือนคนเข้า/ออก</span><span class="sw"><input id="sfxChk" type="checkbox"><i></i></span></div>
   <div class="dlgfoot"><button id="dlgClose" class="cta">เรียบร้อย</button></div>
+</dialog>
+
+<dialog id="fxDlg">
+  <h2>เปลี่ยนเสียงของคุณ</h2>
+  <div id="presets" class="presets"></div>
+  <div id="customBox" class="hidden">
+    <label for="stRange">ระดับเสียง <b id="stVal">0</b> เซมิโทน</label>
+    <input id="stRange" type="range" min="-12" max="12" step="1" value="0">
+  </div>
+  <div class="row"><span>ฟังเสียงตัวเอง (ใช้หูฟังเท่านั้น ไม่งั้นจะมีเสียงหอน)</span><span class="sw"><input id="monChk" type="checkbox"><i></i></span></div>
+  <p class="note">เป็นเอฟเฟกต์ปรับเสียงแบบเรียลไทม์บนเครื่องคุณ ไม่ได้โคลนเสียงของคนใดคนหนึ่ง และเพื่อนในห้องจะเห็นป้ายบอกว่าคุณกำลังใช้เสียงที่เปลี่ยน</p>
+  <div class="dlgfoot"><button id="fxClose" class="cta">เรียบร้อย</button></div>
+</dialog>
+
+<dialog id="pwDlg">
+  <h2>ห้องนี้ต้องใช้รหัสผ่าน</h2>
+  <form id="pwForm">
+    <p class="note" style="margin:-8px 0 16px">ห้อง: <b id="pwRoom"></b></p>
+    <label for="pwInp">รหัสผ่านห้อง</label>
+    <input id="pwInp" class="inp" type="password" maxlength="40" autocomplete="off">
+    <div id="pwErr" class="err hidden"></div>
+    <div class="dlgfoot"><button type="button" id="pwCancel" class="ghost">ยกเลิก</button><button id="pwGo" class="cta" type="submit">เข้าห้อง</button></div>
+  </form>
 </dialog>
 
 <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
@@ -284,7 +365,9 @@ const ICONS = {
   send:'<path d="M22 2L11 13M22 2l-7 20-4-9-9-4 20-7z"/>',
   lock:'<rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/>',
   users:'<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0M16 4.5a3.5 3.5 0 0 1 0 7M18 14.5a6.5 6.5 0 0 1 3.5 5.5"/>',
-  shield:'<path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/><path d="M9 12l2 2 4-4"/>'
+  shield:'<path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/><path d="M9 12l2 2 4-4"/>',
+  wand:'<path d="M4 20L14 10"/><path d="M15 3l1.2 2.8L19 7l-2.8 1.2L15 11l-1.2-2.8L11 7l2.8-1.2z"/><path d="M5 5l.7 1.3L7 7l-1.3.7L5 9l-.7-1.3L3 7l1.3-.7z"/>',
+  refresh:'<path d="M20 11a8 8 0 1 0-2.3 5.7M20 4v7h-7"/>'
 };
 const icon = n => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${ICONS[n]}</svg>`;
 const setIcon = (el, n) => { el.innerHTML = icon(n); };
@@ -314,6 +397,7 @@ function toast(msg, type = '') {
 const S = {
   peer: null, local: null, id: '', isHost: false, code: '', hostId: '', pass: '', secret: '',
   name: '', muted: false, deaf: false, prevMuted: false,
+  raw: null, roomName: '', listed: false, since: 0, lastErr: '', fxLabel: '',
   parts: new Map(), pending: new Map(), pendingJoin: null,
   deviceId: store.get('pvc.dev', ''), sfx: store.get('pvc.sfx', '1') === '1',
   ctx: null, raf: 0, unread: 0
@@ -331,6 +415,263 @@ function beep(freqs) {
     g.gain.exponentialRampToValueAtTime(.0001, s + .18);
     o.connect(g).connect(S.ctx.destination); o.start(s); o.stop(s + .2);
   });
+}
+
+/* ================= voice changer ================= */
+const PRESETS = {
+  off:    { label: 'เสียงปกติ', sub: 'ไม่เปลี่ยน' },
+  deep:   { label: 'ผู้ชายทุ้ม', sub: 'ต่ำ นุ่มลึก', st: -4, eq: [{ type: 'lowshelf', f: 220, g: 6 }, { type: 'highshelf', f: 4500, g: -4 }] },
+  woman:  { label: 'ผู้หญิง', sub: 'สูง ใส', st: 4, eq: [{ type: 'lowshelf', f: 180, g: -7 }, { type: 'peaking', f: 2800, g: 4, q: 1 }, { type: 'highshelf', f: 5000, g: 3 }] },
+  child:  { label: 'เด็กน้อย', sub: 'สูงมาก', st: 8, eq: [{ type: 'lowshelf', f: 250, g: -9 }, { type: 'highshelf', f: 4000, g: 4 }] },
+  giant:  { label: 'ยักษ์', sub: 'ต่ำสุดๆ', st: -9, eq: [{ type: 'lowshelf', f: 260, g: 8 }], dist: 6 },
+  robot:  { label: 'หุ่นยนต์', sub: 'โลหะๆ', ring: 55 },
+  radio:  { label: 'วิทยุสื่อสาร', sub: 'เสียงวอ', eq: [{ type: 'highpass', f: 500 }, { type: 'lowpass', f: 3200 }], dist: 12 },
+  custom: { label: 'กำหนดเอง', sub: 'ปรับเอง ±12' }
+};
+const FX = { src: null, out: null, dest: null, mon: null, stops: [], jungle: null, preset: 'off', st: 0 };
+
+function distCurve(k) {
+  const n = 256, c = new Float32Array(n);
+  for (let i = 0; i < n; i++) { const x = i * 2 / n - 1; c[i] = ((3 + k) * x * 20 * (Math.PI / 180)) / (Math.PI + k * Math.abs(x)); }
+  return c;
+}
+
+// Pitch shifter แบบ delay-line สองเส้นสลับกัน (granular) — ไม่ต้องใช้ AudioWorklet จึงใช้ได้ทุกที่
+function makeJungle(ctx) {
+  const BUF = .1, FADE = .05, sr = ctx.sampleRate;
+  const len = Math.round(BUF * sr), fl = Math.round(FADE * sr);
+  const fadeB = ctx.createBuffer(1, len, sr), downB = ctx.createBuffer(1, len, sr), upB = ctx.createBuffer(1, len, sr);
+  const f = fadeB.getChannelData(0), d = downB.getChannelData(0), u = upB.getChannelData(0);
+  for (let i = 0; i < len; i++) {
+    f[i] = i < fl ? Math.sqrt(i / fl) : i >= len - fl ? Math.sqrt(1 - (i - (len - fl)) / fl) : 1;
+    d[i] = i / len; u[i] = (len - i) / len;
+  }
+  const nodes = [], srcs = [];
+  const G = (v = 1) => { const g = ctx.createGain(); g.gain.value = v; nodes.push(g); return g; };
+  const mkSrc = (buf, t) => { const s = ctx.createBufferSource(); s.buffer = buf; s.loop = true; s.start(t); srcs.push(s); return s; };
+  const input = G(), output = G();
+  const t0 = ctx.currentTime + .05, t1 = t0 + BUF - FADE;
+  const dG = [G(1), G(1)], uG = [G(0), G(0)], mg = [G(0), G(0)], mix = [G(0), G(0)];
+  mkSrc(downB, t0).connect(dG[0]); mkSrc(downB, t1).connect(dG[1]);
+  mkSrc(upB, t0).connect(uG[0]);   mkSrc(upB, t1).connect(uG[1]);
+  dG[0].connect(mg[0]); uG[0].connect(mg[0]); dG[1].connect(mg[1]); uG[1].connect(mg[1]);
+  const dl = [ctx.createDelay(1), ctx.createDelay(1)]; nodes.push(...dl);
+  mg[0].connect(dl[0].delayTime); mg[1].connect(dl[1].delayTime);
+  mkSrc(fadeB, t0).connect(mix[0].gain); mkSrc(fadeB, t1).connect(mix[1].gain);
+  input.connect(dl[0]); input.connect(dl[1]);
+  dl[0].connect(mix[0]); dl[1].connect(mix[1]);
+  mix[0].connect(output); mix[1].connect(output);
+  const setSemis = s => {
+    const r = Math.pow(2, s / 12), amp = Math.abs(r - 1) * BUF, up = r >= 1, t = ctx.currentTime;
+    dG.forEach(g => g.gain.setValueAtTime(up ? 0 : 1, t));
+    uG.forEach(g => g.gain.setValueAtTime(up ? 1 : 0, t));
+    mg.forEach(g => g.gain.setTargetAtTime(amp, t, .01));
+  };
+  const stop = () => { srcs.forEach(s => { try { s.stop(); } catch {} }); nodes.forEach(n => { try { n.disconnect(); } catch {} }); };
+  return { input, output, setSemis, stop };
+}
+
+function buildFx() {
+  const ctx = S.ctx;
+  try { FX.src.disconnect(); } catch {}
+  FX.stops.forEach(fn => fn()); FX.stops = []; FX.jungle = null;
+  const P = PRESETS[FX.preset] || PRESETS.off;
+  let cur = FX.src;
+  const link = n => { cur.connect(n); cur = n; FX.stops.push(() => { try { n.disconnect(); } catch {} }); };
+  const st = FX.preset === 'custom' ? FX.st : (P.st || 0);
+  if (st) {
+    const j = makeJungle(ctx); j.setSemis(st);
+    cur.connect(j.input); cur = j.output; FX.jungle = j; FX.stops.push(j.stop);
+  }
+  if (P.ring) {
+    const g = ctx.createGain(); g.gain.value = 0;
+    const o = ctx.createOscillator(); o.type = 'sine'; o.frequency.value = P.ring; o.connect(g.gain); o.start();
+    FX.stops.push(() => { try { o.stop(); o.disconnect(); } catch {} });
+    link(g);
+  }
+  (P.eq || []).forEach(e => {
+    const b = ctx.createBiquadFilter(); b.type = e.type; b.frequency.value = e.f;
+    if (e.g !== undefined) b.gain.value = e.g;
+    if (e.q) b.Q.value = e.q;
+    link(b);
+  });
+  if (P.dist) {
+    const w = ctx.createWaveShaper(); w.curve = distCurve(P.dist); w.oversample = '2x'; link(w);
+    const g = ctx.createGain(); g.gain.value = .7; link(g);
+  }
+  cur.connect(FX.out);
+}
+
+function setupFx() {
+  const ctx = S.ctx;
+  FX.src = ctx.createMediaStreamSource(S.raw);
+  FX.out = ctx.createGain();
+  FX.dest = ctx.createMediaStreamDestination();
+  FX.mon = ctx.createGain(); FX.mon.gain.value = 0;
+  FX.out.connect(FX.dest); FX.out.connect(FX.mon); FX.mon.connect(ctx.destination);
+  FX.preset = 'off'; FX.st = 0; FX.stops = []; FX.jungle = null;
+  buildFx();
+  S.local = FX.dest.stream; S.fxLabel = '';
+}
+
+function fxCleanup() {
+  try { FX.src && FX.src.disconnect(); } catch {}
+  FX.stops.forEach(fn => fn()); FX.stops = [];
+  [FX.out, FX.mon].forEach(n => { try { n && n.disconnect(); } catch {} });
+  FX.src = FX.out = FX.dest = FX.mon = null; FX.jungle = null; FX.preset = 'off'; FX.st = 0;
+}
+
+function setPreset(key) {
+  FX.preset = key; buildFx();
+  S.fxLabel = key === 'off' ? '' : PRESETS[key].label;
+  const me = S.parts.get(S.id);
+  if (me) { me.fx = S.fxLabel; renderTile(me); }
+  bcast(myState());
+  renderFxUi();
+  beep([500, 700]);
+}
+
+/* ================= room directory =================
+   ไม่มีเซิร์ฟเวอร์: เบราว์เซอร์คนแรกที่เปิดเว็บจะจอง ID กลางของ PeerJS แล้วทำหน้าที่เป็นสมุดรายชื่อห้อง
+   คนอื่นเชื่อมต่อมาลงทะเบียน/ดูรายการ ถ้าเจ้าของสมุดปิดหน้าเว็บ คนที่เหลือจะเลือกใหม่อัตโนมัติ */
+const hash36 = s => { let h = 2166136261 >>> 0; for (const c of s) { h ^= c.codePointAt(0); h = Math.imul(h, 16777619) >>> 0; } return h.toString(36); };
+const DIR_ID = 'kt' + hash36(location.origin + location.pathname) + '-dir';
+const Dir = { peer: null, host: false, conn: null, rooms: new Map(), list: [], mine: null, subs: new Set(), status: 'connecting', timer: 0, busy: false, pubT: 0 };
+
+const memberCount = () => [...S.parts.values()].filter(p => p.ok || p.self).length;
+const roomInfo = () => ({ code: S.code, name: S.roomName, host: S.name, locked: !!S.pass, count: memberCount(), max: MAX_PEERS, since: S.since });
+
+function cleanRoom(r) {
+  if (!r || typeof r !== 'object') return null;
+  const code = String(r.code || '');
+  if (!/^[A-HJ-NP-Z2-9]{6}$/.test(code)) return null;
+  return { code, name: String(r.name || '').slice(0, 30), host: String(r.host || '').slice(0, 24), locked: !!r.locked,
+           count: Math.max(1, Math.min(MAX_PEERS, r.count | 0)), max: MAX_PEERS, since: Number(r.since) || Date.now() };
+}
+function dirRooms() {
+  const l = Dir.host ? [...Dir.rooms.values()].map(({ conn, ...r }) => r) : Dir.list;
+  return l.slice().sort((a, b) => b.since - a.since);
+}
+function dirPush() {
+  const list = dirRooms();
+  Dir.subs.forEach(c => { try { if (c.open) c.send({ t: 'rooms', list }); } catch {} });
+  dirRender();
+}
+function setDirStatus(s) { Dir.status = s; dirRender(); }
+function scheduleDir(ms) { clearTimeout(Dir.timer); Dir.timer = setTimeout(dirConnect, ms); }
+
+function dirOnMsg(conn, m) {
+  if (!m || typeof m !== 'object') return;
+  if (m.t === 'sub') { Dir.subs.add(conn); conn.send({ t: 'rooms', list: dirRooms() }); }
+  else if (m.t === 'reg') {
+    const r = cleanRoom(m.room); if (!r) return;
+    const ex = Dir.rooms.get(r.code);
+    if (ex && ex.conn !== conn && (ex.conn === 'local' || ex.conn.open)) return;
+    Dir.rooms.set(r.code, { ...r, conn }); dirPush();
+  } else if (m.t === 'unreg') {
+    const code = String(m.code), ex = Dir.rooms.get(code);
+    if (ex && ex.conn === conn) { Dir.rooms.delete(code); dirPush(); }
+  }
+}
+function dirDrop(conn) {
+  Dir.subs.delete(conn);
+  let ch = false;
+  Dir.rooms.forEach((r, k) => { if (r.conn === conn) { Dir.rooms.delete(k); ch = true; } });
+  if (ch) dirPush();
+}
+
+function becomeHost(p) {
+  if (Dir.peer && Dir.peer !== p) { try { Dir.peer.destroy(); } catch {} }
+  Dir.peer = p; Dir.host = true; Dir.conn = null; Dir.rooms = new Map(); Dir.subs = new Set();
+  p.on('connection', conn => {
+    conn.on('data', m => dirOnMsg(conn, m));
+    conn.on('close', () => dirDrop(conn)); conn.on('error', () => dirDrop(conn));
+  });
+  p.on('disconnected', () => setTimeout(() => { if (Dir.peer === p && !p.destroyed) { try { p.reconnect(); } catch {} } }, 1500));
+  p.on('error', () => {});
+  if (Dir.mine) Dir.rooms.set(Dir.mine.code, { ...Dir.mine, conn: 'local' });
+  setDirStatus('ok');
+}
+
+function bindDirClient(p) {
+  p.on('error', e => { if (e.type === 'peer-unavailable') { Dir.conn = null; scheduleDir(500 + Math.random() * 1500); } });
+  p.on('disconnected', () => setTimeout(() => { if (Dir.peer === p && !p.destroyed) { try { p.reconnect(); } catch {} } }, 1500));
+}
+
+function joinDir() {
+  const conn = Dir.peer.connect(DIR_ID, { reliable: true });
+  let opened = false;
+  const t = setTimeout(() => { if (!opened) { try { conn.close(); } catch {} scheduleDir(1500 + Math.random() * 2000); } }, 8000);
+  conn.on('open', () => {
+    opened = true; clearTimeout(t); Dir.conn = conn; setDirStatus('ok');
+    conn.send({ t: 'sub' });
+    if (Dir.mine) conn.send({ t: 'reg', room: Dir.mine });
+  });
+  conn.on('data', m => { if (m && m.t === 'rooms' && Array.isArray(m.list)) { Dir.list = m.list.map(cleanRoom).filter(Boolean).slice(0, 100); dirRender(); } });
+  const lost = () => {
+    clearTimeout(t);
+    if (Dir.conn === conn) { Dir.conn = null; Dir.list = []; dirRender(); scheduleDir(400 + Math.random() * 1800); }
+  };
+  conn.on('close', lost); conn.on('error', lost);
+}
+
+async function dirConnect() {
+  if (Dir.busy || Dir.host) return;
+  Dir.busy = true;
+  try {
+    let p = null;
+    try { p = await openPeer(DIR_ID); } catch (e) { if (e.type !== 'unavailable-id') throw e; }
+    if (p) { becomeHost(p); return; }
+    if (!Dir.peer || Dir.peer.destroyed) { Dir.peer = await openPeer('kv-' + rnd(10, ALNUM)); bindDirClient(Dir.peer); }
+    joinDir();
+  } catch (e) {
+    setDirStatus('error'); scheduleDir(8000);
+  } finally { Dir.busy = false; }
+}
+
+function dirPublish(room) {
+  Dir.mine = room;
+  if (Dir.host) { Dir.rooms.set(room.code, { ...room, conn: 'local' }); dirPush(); }
+  else if (Dir.conn && Dir.conn.open) Dir.conn.send({ t: 'reg', room });
+}
+function dirUnpublish() {
+  clearTimeout(Dir.pubT);
+  const m = Dir.mine; Dir.mine = null; if (!m) return;
+  if (Dir.host) { const ex = Dir.rooms.get(m.code); if (ex && ex.conn === 'local') { Dir.rooms.delete(m.code); dirPush(); } }
+  else if (Dir.conn && Dir.conn.open) Dir.conn.send({ t: 'unreg', code: m.code });
+}
+function publishRoom() {
+  if (!S.isHost || !S.listed || !S.code) return;
+  clearTimeout(Dir.pubT);
+  Dir.pubT = setTimeout(() => dirPublish(roomInfo()), 150);
+}
+
+function dirRender() {
+  const body = $('#roomRows'), msg = $('#roomMsg'); if (!body) return;
+  const list = dirRooms();
+  $('#roomNum').textContent = list.length;
+  body.innerHTML = '';
+  const el = (tag, cls, text) => { const x = document.createElement(tag); if (cls) x.className = cls; if (text !== undefined) x.textContent = text; return x; };
+  list.forEach(r => {
+    const tr = el('tr');
+    const c1 = el('td'), rn = el('div', 'rn', r.name || 'ห้องไม่มีชื่อ'); rn.append(el('small', '', r.code)); c1.append(rn);
+    const c2 = el('td', 'hide-s', r.host || '-');
+    const c3 = el('td', '', r.count + '/' + r.max);
+    const c4 = el('td'), lk = el('span', 'lk ' + (r.locked ? 'l' : 'o'));
+    if (r.locked) lk.innerHTML = icon('lock');
+    lk.append(el('span', '', r.locked ? 'ใส่รหัส' : 'เปิด')); c4.append(lk);
+    const c5 = el('td'), b = el('button', 'jb', r.count >= r.max ? 'เต็ม' : 'เข้าร่วม');
+    b.disabled = r.count >= r.max || !!S.code;
+    b.onclick = () => joinFromList(r); c5.append(b);
+    tr.append(c1, c2, c3, c4, c5); body.append(tr);
+  });
+  let text = '';
+  if (!list.length) {
+    text = Dir.status === 'error' ? 'โหลดรายการห้องไม่ได้ (เชื่อมต่อเซิร์ฟเวอร์สัญญาณไม่สำเร็จ) กำลังลองใหม่อัตโนมัติ…'
+         : Dir.status === 'connecting' ? 'กำลังโหลดรายการห้อง…'
+         : 'ยังไม่มีห้องที่เปิดอยู่ — สร้างห้องแรกได้เลย';
+  }
+  msg.textContent = text; msg.classList.toggle('hidden', !text);
 }
 
 /* ================= audio analysis ================= */
@@ -364,7 +705,7 @@ function buildTile(p) {
     <div class="avatar"></div>
     <div class="badges"><span class="badge b-mute" hidden>${icon('micoff')}</span><span class="badge b-deaf" hidden>${icon('headphonesoff')}</span></div>
     ${p.self ? '' : '<div class="vol" title="ระดับเสียง"><input type="range" min="0" max="100" value="100"></div>'}
-    <div class="nm"><span class="n"></span>${p.self ? '<em>YOU</em>' : ''}</div>`;
+    <div class="nm"><span class="n"></span>${p.self ? '<em>YOU</em>' : ''}<em class="fxl"></em></div>`;
   const r = $('input[type=range]', el);
   if (r) r.addEventListener('input', () => { p.vol = r.value / 100; if (p.audio) p.audio.volume = p.vol; });
   p.el = el; $('#grid').append(el); renderTile(p);
@@ -377,6 +718,7 @@ function renderTile(p) {
   $('.n', p.el).textContent = p.name;
   $('.b-mute', p.el).hidden = !p.muted;
   $('.b-deaf', p.el).hidden = !p.deaf;
+  $('.fxl', p.el).textContent = p.fx ? '· เสียง' + p.fx : '';
 }
 function ensurePart(id, info = {}) {
   let p = S.parts.get(id);
@@ -393,12 +735,14 @@ function updatePart(p, i) {
   if (i.name !== undefined) p.name = cleanName(i.name);
   if (i.muted !== undefined) p.muted = !!i.muted;
   if (i.deaf !== undefined) p.deaf = !!i.deaf;
+  if (i.fx !== undefined) p.fx = String(i.fx || '').slice(0, 20);
   renderTile(p);
 }
 function updateCount() {
   const n = S.parts.size;
   $('#count').textContent = n;
   $('#empty').classList.toggle('hidden', n > 1);
+  publishRoom();
 }
 function trust(p, conn) { p.conn = conn; p.ok = true; conn._ok = true; }
 
@@ -432,7 +776,7 @@ function dropPeer(id, conn) {
 
 /* ================= networking ================= */
 const bcast = m => S.parts.forEach(p => { if (p.ok && p.conn && p.conn.open) p.conn.send(m); });
-const myState = () => ({ t: 'state', name: S.name, muted: S.muted, deaf: S.deaf });
+const myState = () => ({ t: 'state', name: S.name, muted: S.muted, deaf: S.deaf, fx: S.fxLabel });
 
 function wireConn(conn) {
   conn.on('data', m => onMsg(conn, m));
@@ -459,7 +803,8 @@ function onMsg(conn, m) {
       if (S.parts.size >= MAX_PEERS) { conn.send({ t: 'denied', reason: 'ห้องเต็มแล้ว' }); setTimeout(() => conn.close(), 400); return; }
       const peers = [...S.parts.values()].filter(p => p.ok || p.self).map(p => ({ id: p.id, name: p.name, muted: p.muted, deaf: p.deaf }));
       verify(conn, { name: m.name, muted: m.muted, deaf: m.deaf }, true);
-      conn.send({ t: 'welcome', secret: S.secret, peers });
+      conn.send({ t: 'welcome', secret: S.secret, peers, roomName: S.roomName });
+      setTimeout(() => { if (conn.open) conn.send(myState()); }, 400);
       break;
     }
     case 'welcome': S.pendingJoin && S.pendingJoin.res(m); break;
@@ -528,7 +873,7 @@ async function joinHost() {
     S.pendingJoin = { res: m => done(null, m), rej: r => done(r instanceof Error ? r : new Error('denied:' + r)) };
     conn.on('open', () => conn.send({ t: 'join', name: S.name, pass: S.pass, muted: S.muted, deaf: S.deaf }));
   });
-  S.secret = welcome.secret;
+  S.secret = welcome.secret; S.roomName = String(welcome.roomName || '').slice(0, 30);
   for (const info of welcome.peers) {
     const p = ensurePart(info.id, info);
     p.announced = true;
@@ -570,15 +915,12 @@ function toggleDeaf() {
 async function switchDevice(id) {
   try {
     const stream = await getMic(id);
-    const track = stream.getAudioTracks()[0];
-    track.enabled = !S.muted;
-    S.parts.forEach(p => {
-      const sender = p.call && p.call.peerConnection && p.call.peerConnection.getSenders().find(s => s.track && s.track.kind === 'audio');
-      if (sender) sender.replaceTrack(track);
-    });
-    S.local.getTracks().forEach(t => t.stop());
-    S.local = stream; S.deviceId = id; store.set('pvc.dev', id);
-    const me = S.parts.get(S.id); if (me) me.an = makeAnalyser(stream);
+    // สตรีมที่ส่งออกคือผลลัพธ์ของกราฟเสียง (S.local) จึงแค่สลับแหล่งไมค์ต้นทาง ไม่ต้อง replaceTrack
+    try { FX.src.disconnect(); } catch {}
+    S.raw.getTracks().forEach(t => t.stop());
+    S.raw = stream; FX.src = S.ctx.createMediaStreamSource(stream);
+    S.deviceId = id; store.set('pvc.dev', id);
+    buildFx();
     toast('เปลี่ยนไมโครโฟนแล้ว');
   } catch { toast('เปลี่ยนไมโครโฟนไม่สำเร็จ', 'warn'); }
 }
@@ -586,7 +928,7 @@ async function fillDevices() {
   const sel = $('#devSel'); sel.innerHTML = '';
   try {
     const list = (await navigator.mediaDevices.enumerateDevices()).filter(d => d.kind === 'audioinput');
-    const cur = S.local && S.local.getAudioTracks()[0] && S.local.getAudioTracks()[0].getSettings().deviceId;
+    const cur = S.raw && S.raw.getAudioTracks()[0] && S.raw.getAudioTracks()[0].getSettings().deviceId;
     list.forEach((d, i) => {
       const o = document.createElement('option');
       o.value = d.deviceId; o.textContent = d.label || `ไมโครโฟน ${i + 1}`;
@@ -618,7 +960,7 @@ function setBusy(b) {
     x.disabled = b;
   });
 }
-function showErr(msg) { const e = $('#lobbyErr'); e.textContent = msg; e.classList.toggle('hidden', !msg); }
+function showErr(msg) { S.lastErr = msg; const e = $('#lobbyErr'); e.textContent = msg; e.classList.toggle('hidden', !msg); }
 function errMsg(e) {
   const m = String((e && e.message) || ''), n = e && e.name;
   if (m === 'mic' || n === 'NotAllowedError' || n === 'NotFoundError') return 'ไม่สามารถเข้าถึงไมโครโฟนได้ — กรุณากดอนุญาตการใช้ไมค์ในเบราว์เซอร์';
@@ -628,18 +970,21 @@ function errMsg(e) {
   return 'เกิดข้อผิดพลาด: ' + (m || n || (e && e.type) || 'ไม่ทราบสาเหตุ');
 }
 
-async function enter({ create, code, pass, name }) {
+async function enter({ create, code, pass, name, roomName, listed }) {
   showErr('');
   if (typeof Peer === 'undefined') return showErr('โหลดไลบรารี PeerJS ไม่สำเร็จ ตรวจสอบอินเทอร์เน็ตแล้วรีเฟรช');
   if (location.protocol === 'file:') showErr('คุณเปิดไฟล์จากเครื่องโดยตรง — แนะนำให้เปิดผ่านลิงก์ GitHub Pages (HTTPS) เพื่อให้ไมค์ทำงานได้เสถียร');
   if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) return showErr('เบราว์เซอร์นี้ไม่รองรับไมโครโฟน (ต้องเปิดผ่าน HTTPS)');
   S.name = cleanName(name); store.set('pvc.name', S.name);
   S.pass = pass || ''; S.isHost = create;
+  S.roomName = create ? (String(roomName || '').trim().slice(0, 30) || 'ห้องของ ' + S.name) : '';
+  S.listed = !!(create && listed); S.since = Date.now();
   setBusy(true);
   try {
     const AC = window.AudioContext || window.webkitAudioContext;
     S.ctx = S.ctx || new AC(); await S.ctx.resume();
-    try { S.local = await getMic(S.deviceId); } catch (e) { if (S.deviceId) { S.deviceId = ''; S.local = await getMic(''); } else throw e; }
+    try { S.raw = await getMic(S.deviceId); } catch (e) { if (S.deviceId) { S.deviceId = ''; S.raw = await getMic(''); } else throw e; }
+    setupFx();
 
     if (create) {
       let peer = null;
@@ -665,23 +1010,32 @@ async function enter({ create, code, pass, name }) {
     $('#lockIco').classList.toggle('hidden', !S.pass);
     $('#lobby').classList.add('hidden'); $('#room').classList.remove('hidden');
     history.replaceState(null, '', '#' + S.code);
+    $('#roomTitle').textContent = S.roomName; $('#roomTitleChip').classList.toggle('hidden', !S.roomName);
+    renderFxUi(); publishRoom();
     sys(create ? 'สร้างห้องแล้ว — ส่งรหัสห้องให้เพื่อนได้เลย' : 'เข้าห้องสำเร็จ');
     beep([440, 660, 880]);
     cancelAnimationFrame(S.raf); loop();
+    return true;
   } catch (e) {
     console.error(e);
     teardown();
     showErr(errMsg(e));
+    return false;
   } finally { setBusy(false); }
 }
 
 function teardown() {
   cancelAnimationFrame(S.raf);
+  dirUnpublish();
   try { S.peer && S.peer.destroy(); } catch {}
   S.local && S.local.getTracks().forEach(t => t.stop());
+  S.raw && S.raw.getTracks().forEach(t => t.stop());
+  fxCleanup(); renderFxUi();
+  const mc = $('#monChk'); if (mc) mc.checked = false;
   S.parts.forEach(p => { if (p.audio) { p.audio.pause(); p.audio.srcObject = null; } });
   S.parts.clear(); S.pending.clear();
-  Object.assign(S, { peer: null, local: null, id: '', code: '', hostId: '', secret: '', pass: '', muted: false, deaf: false, pendingJoin: null, unread: 0 });
+  Object.assign(S, { peer: null, local: null, raw: null, id: '', code: '', hostId: '', secret: '', pass: '', muted: false, deaf: false, pendingJoin: null, unread: 0, roomName: '', listed: false, isHost: false, fxLabel: '' });
+  dirRender();
   $('#grid').innerHTML = ''; $('#msgs').innerHTML = '';
   $('#room').classList.remove('chat-open'); $('#unread').classList.add('hidden');
 }
@@ -705,7 +1059,10 @@ function tab(join) {
 $('#tabCreate').onclick = () => tab(false);
 $('#tabJoin').onclick = () => tab(true);
 
-$('#formCreate').addEventListener('submit', e => { e.preventDefault(); if (needName()) enter({ create: true, pass: $('#cPass').value, name: nameInp.value }); });
+$('#formCreate').addEventListener('submit', e => {
+  e.preventDefault();
+  if (needName()) enter({ create: true, pass: $('#cPass').value, name: nameInp.value, roomName: $('#cRoom').value, listed: $('#cList').checked });
+});
 $('#formJoin').addEventListener('submit', e => {
   e.preventDefault(); if (!needName()) return;
   const code = parseCode($('#jCode').value);
@@ -750,7 +1107,65 @@ document.addEventListener('keydown', e => {
   if (e.key === 'm' || e.key === 'M') toggleMute();
   if (e.key === 'd' || e.key === 'D') toggleDeaf();
 });
-window.addEventListener('beforeunload', () => { try { S.peer && S.peer.destroy(); } catch {} });
+/* ----- voice changer UI ----- */
+function renderFxUi() {
+  const box = $('#presets');
+  if (!box.children.length) {
+    Object.entries(PRESETS).forEach(([k, p]) => {
+      const b = document.createElement('button');
+      b.type = 'button'; b.className = 'pre'; b.dataset.k = k; b.innerHTML = '<span></span><small></small>';
+      b.firstChild.textContent = p.label; b.lastChild.textContent = p.sub;
+      b.onclick = () => { if (S.peer) setPreset(k); };
+      box.append(b);
+    });
+  }
+  box.querySelectorAll('.pre').forEach(b => b.classList.toggle('on', b.dataset.k === FX.preset));
+  $('#customBox').classList.toggle('hidden', FX.preset !== 'custom');
+  $('#fxBtn').classList.toggle('on', FX.preset !== 'off');
+}
+$('#fxBtn').onclick = () => { renderFxUi(); $('#fxDlg').showModal(); };
+$('#fxClose').onclick = () => $('#fxDlg').close();
+$('#monChk').onchange = e => { if (FX.mon) FX.mon.gain.value = e.target.checked ? .9 : 0; };
+$('#stRange').addEventListener('input', e => {
+  const v = +e.target.value; FX.st = v;
+  $('#stVal').textContent = (v > 0 ? '+' : '') + v;
+  if ((v !== 0) !== !!FX.jungle) buildFx(); else if (FX.jungle) FX.jungle.setSemis(v);
+});
+renderFxUi();
+
+/* ----- room table: join / password ----- */
+let pwTarget = null;
+function joinFromList(r) {
+  if (S.code) return;
+  if (!nameInp.value.trim()) { nameInp.focus(); showErr('ใส่ชื่อที่ต้องการแสดงก่อนนะครับ'); return; }
+  showErr('');
+  if (r.locked) {
+    pwTarget = r;
+    $('#pwRoom').textContent = r.name || r.code; $('#pwInp').value = '';
+    $('#pwErr').classList.add('hidden'); $('#pwDlg').showModal(); $('#pwInp').focus();
+  } else enter({ create: false, code: r.code, pass: '', name: nameInp.value });
+}
+$('#pwCancel').onclick = () => $('#pwDlg').close();
+$('#pwForm').addEventListener('submit', async e => {
+  e.preventDefault(); if (!pwTarget) return;
+  const btn = $('#pwGo'); btn.disabled = true;
+  const ok = await enter({ create: false, code: pwTarget.code, pass: $('#pwInp').value, name: nameInp.value });
+  btn.disabled = false;
+  if (ok) $('#pwDlg').close();
+  else { const er = $('#pwErr'); er.textContent = S.lastErr || 'เข้าห้องไม่ได้'; er.classList.remove('hidden'); $('#pwInp').select(); }
+});
+$('#roomRefresh').onclick = () => {
+  if (Dir.host) dirRender();
+  else if (Dir.conn && Dir.conn.open) Dir.conn.send({ t: 'sub' });
+  else { setDirStatus('connecting'); clearTimeout(Dir.timer); dirConnect(); }
+};
+
+window.addEventListener('beforeunload', () => {
+  try { S.peer && S.peer.destroy(); } catch {}
+  try { Dir.peer && Dir.peer.destroy(); } catch {}
+});
+
+if (typeof Peer !== 'undefined') dirConnect(); else setDirStatus('error');
 })();
 </script>
 </body>
