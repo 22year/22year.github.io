@@ -175,6 +175,8 @@ tbody tr:hover{background:rgba(255,255,255,.04)}
 .pre.on{border-color:var(--c2);background:linear-gradient(135deg,rgba(34,211,238,.18),rgba(139,92,246,.28));box-shadow:0 0 22px -8px var(--c2)}
 .pre small{display:block;font-weight:400;color:var(--mut);font-size:11.5px;margin-top:3px}
 .note{font-size:12.5px;color:var(--mut);line-height:1.55;margin-top:12px}
+.warnbox{background:rgba(255,196,107,.1);border-color:rgba(255,196,107,.4);color:#ffd9a0;margin:0 0 16px;line-height:1.55}
+.pre[data-k=custom]{grid-column:1/-1}
 .nm em.fxl{letter-spacing:0;color:var(--c3)}
 #customBox{margin-top:14px}
 #customBox label b{color:var(--txt)}
@@ -205,6 +207,7 @@ tbody tr:hover{background:rgba(255,255,255,.04)}
     <div class="brand"><div class="orb"><i></i></div><h1>กนูย Talk</h1></div>
     <p class="tag">ห้องคุยเสียงส่วนตัว · สร้างแล้วคุยได้เลย ไม่ต้องสมัคร ไม่ต้องติดตั้ง</p>
 
+    <div id="inapp" class="err warnbox hidden">ดูเหมือนคุณเปิดลิงก์ในเบราว์เซอร์ของแอป (LINE / Facebook ฯลฯ) ซึ่งมักใช้ไมโครโฟนไม่ได้ — กดเมนู ⋯ แล้วเลือก “เปิดใน Chrome / Safari”</div>
     <div class="field">
       <label for="name">ชื่อที่แสดง</label>
       <input id="name" class="inp" maxlength="24" placeholder="เช่น Nova" autocomplete="off">
@@ -332,24 +335,38 @@ tbody tr:hover{background:rgba(255,255,255,.04)}
 </dialog>
 
 <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
+<script>window.Peer||document.write('<script src="https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js"><\/script>')</script>
 <script>
 (() => {
 'use strict';
 
 /* ================= config ================= */
 const MAX_PEERS = 8; // mesh: แนะนำไม่เกิน 6-8 คน
+/* ===== TURN server =====
+   สำคัญมาก: ถ้าเพื่อนอยู่คนละเครือข่ายกับคุณ (เช่น มือถือ 4G/5G เข้าห้องของคนที่ใช้ไวไฟบ้าน)
+   เครือข่ายส่วนใหญ่จะบล็อกการเชื่อมตรง ต้องมี TURN เป็นตัวกลางถึงจะเข้าห้องได้
+   สมัครฟรีที่ https://www.metered.ca (Open Relay ฟรี 20GB/เดือน) แล้วนำค่าจากหน้า dashboard มาใส่ตรงนี้
+   ดูขั้นตอนละเอียดใน README (ค่านี้จะมองเห็นได้จากหน้าเว็บ ใช้บัญชีแยกสำหรับโปรเจกต์นี้โดยเฉพาะ) */
+const TURN = {
+  urls: [],        // ตัวอย่าง: ['turn:global.relay.metered.ca:80', 'turn:global.relay.metered.ca:443', 'turns:global.relay.metered.ca:443?transport=tcp']
+  username: '',
+  credential: ''
+};
+const ICE_SERVERS = [
+  { urls: 'stun:stun.l.google.com:19302' },
+  { urls: 'stun:global.stun.twilio.com:3478' }
+];
+if (TURN.urls.length) ICE_SERVERS.push({ urls: TURN.urls, username: TURN.username, credential: TURN.credential });
 const PEER_OPTS = {
   debug: 0,
-  config: {
-    iceServers: [
-      { urls: 'stun:stun.l.google.com:19302' },
-      { urls: 'stun:global.stun.twilio.com:3478' }
-      // ถ้าเพื่อนบางคนเชื่อมต่อไม่ได้ (NAT เข้มงวด) ให้เพิ่ม TURN ที่นี่:
-      // { urls: 'turn:your.turn.server:3478', username: '...', credential: '...' }
-    ]
-  }
+  config: { iceServers: ICE_SERVERS, iceCandidatePoolSize: 4 }
   // ใช้ PeerServer ของตัวเอง: host:'your.server', port:443, path:'/', secure:true
 };
+
+/* ===== Relay server (โหมดที่ใช้ได้ทุกเครือข่าย) =====
+   รันเซิร์ฟเวอร์ในโฟลเดอร์ relay-server (ดู README) แล้วใส่ที่อยู่ตรงนี้ เช่น 'wss://relay.example.com'
+   หรือเว้นว่างไว้แล้วกดปุ่ม "ตั้งค่าเซิร์ฟเวอร์รีเลย์" ในหน้าเว็บ (เก็บไว้ในเบราว์เซอร์ของแต่ละคน) */
+const RELAY_URL_CONST = '';
 
 /* ================= helpers ================= */
 const $ = (s, r = document) => r.querySelector(s);
@@ -377,6 +394,20 @@ const store = {
   get(k, d) { try { const v = localStorage.getItem(k); return v === null ? d : v; } catch { return d; } },
   set(k, v) { try { localStorage.setItem(k, v); } catch {} }
 };
+// ที่อยู่รีเลย์: ค่าในไฟล์ > ค่าจากลิงก์เชิญ (?relay=…, ต้องกดยืนยัน) > ค่าที่ผู้ใช้เคยตั้งไว้
+const RELAY_URL = (() => {
+  if (RELAY_URL_CONST) return RELAY_URL_CONST;
+  const valid = u => /^wss?:\/\/[^\s/]+\S*$/i.test(u) && !(location.protocol === 'https:' && /^ws:\/\//i.test(u) && !/^ws:\/\/(localhost|127\.0\.0\.1)(:|\/|$)/i.test(u));
+  let stored = store.get('pvc.relay', '');
+  try {
+    const q = new URLSearchParams(location.search).get('relay');
+    if (q && valid(q) && q !== stored &&
+        confirm('ลิงก์นี้ขอให้ใช้เซิร์ฟเวอร์รีเลย์:\n' + q + '\n\nเสียงและข้อความของคุณจะส่งผ่านเซิร์ฟเวอร์นี้ ไว้ใจเซิร์ฟเวอร์นี้ไหม?')) {
+      stored = q; store.set('pvc.relay', q);
+    }
+  } catch {}
+  return valid(stored) ? stored : '';
+})();
 const CHARS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 const ALNUM = 'abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789';
 const rnd = (n, set) => { const a = new Uint32Array(n); crypto.getRandomValues(a); return [...a].map(v => set[v % set.length]).join(''); };
@@ -397,7 +428,7 @@ function toast(msg, type = '') {
 const S = {
   peer: null, local: null, id: '', isHost: false, code: '', hostId: '', pass: '', secret: '',
   name: '', muted: false, deaf: false, prevMuted: false,
-  raw: null, roomName: '', listed: false, since: 0, lastErr: '', fxLabel: '',
+  raw: null, roomName: '', listed: false, since: 0, lastErr: '', fxLabel: '', mode: 'p2p', relayDownTried: false,
   parts: new Map(), pending: new Map(), pendingJoin: null,
   deviceId: store.get('pvc.dev', ''), sfx: store.get('pvc.sfx', '1') === '1',
   ctx: null, raf: 0, unread: 0
@@ -423,6 +454,7 @@ const PRESETS = {
   deep:   { label: 'ผู้ชายทุ้ม', sub: 'ต่ำ นุ่มลึก', st: -4, eq: [{ type: 'lowshelf', f: 220, g: 6 }, { type: 'highshelf', f: 4500, g: -4 }] },
   woman:  { label: 'ผู้หญิง', sub: 'สูง ใส', st: 4, eq: [{ type: 'lowshelf', f: 180, g: -7 }, { type: 'peaking', f: 2800, g: 4, q: 1 }, { type: 'highshelf', f: 5000, g: 3 }] },
   child:  { label: 'เด็กน้อย', sub: 'สูงมาก', st: 8, eq: [{ type: 'lowshelf', f: 250, g: -9 }, { type: 'highshelf', f: 4000, g: 4 }] },
+  nakhom: { label: 'น้าค่อม', sub: 'แหลมแหบ สไตล์ตลก', st: 5, eq: [{ type: 'highpass', f: 200 }, { type: 'peaking', f: 1700, g: 7, q: 1.1 }, { type: 'peaking', f: 3300, g: 4, q: 1.4 }, { type: 'highshelf', f: 6000, g: -4 }], dist: 9 },
   giant:  { label: 'ยักษ์', sub: 'ต่ำสุดๆ', st: -9, eq: [{ type: 'lowshelf', f: 260, g: 8 }], dist: 6 },
   robot:  { label: 'หุ่นยนต์', sub: 'โลหะๆ', ring: 55 },
   radio:  { label: 'วิทยุสื่อสาร', sub: 'เสียงวอ', eq: [{ type: 'highpass', f: 500 }, { type: 'lowpass', f: 3200 }], dist: 12 },
@@ -548,12 +580,14 @@ function cleanRoom(r) {
   return { code, name: String(r.name || '').slice(0, 30), host: String(r.host || '').slice(0, 24), locked: !!r.locked,
            count: Math.max(1, Math.min(MAX_PEERS, r.count | 0)), max: MAX_PEERS, since: Number(r.since) || Date.now() };
 }
-function dirRooms() {
+function p2pRooms() {
   const l = Dir.host ? [...Dir.rooms.values()].map(({ conn, ...r }) => r) : Dir.list;
   return l.slice().sort((a, b) => b.since - a.since);
 }
+// รายการที่แสดงในตาราง = ห้อง P2P + ห้องบนเซิร์ฟเวอร์รีเลย์
+function dirRooms() { return p2pRooms().concat(RELAY.list).sort((a, b) => b.since - a.since); }
 function dirPush() {
-  const list = dirRooms();
+  const list = p2pRooms();
   Dir.subs.forEach(c => { try { if (c.open) c.send({ t: 'rooms', list }); } catch {} });
   dirRender();
 }
@@ -587,7 +621,7 @@ function becomeHost(p) {
     conn.on('data', m => dirOnMsg(conn, m));
     conn.on('close', () => dirDrop(conn)); conn.on('error', () => dirDrop(conn));
   });
-  p.on('disconnected', () => setTimeout(() => { if (Dir.peer === p && !p.destroyed) { try { p.reconnect(); } catch {} } }, 1500));
+  keepAlive(p, () => Dir.peer === p);
   p.on('error', () => {});
   if (Dir.mine) Dir.rooms.set(Dir.mine.code, { ...Dir.mine, conn: 'local' });
   setDirStatus('ok');
@@ -595,7 +629,7 @@ function becomeHost(p) {
 
 function bindDirClient(p) {
   p.on('error', e => { if (e.type === 'peer-unavailable') { Dir.conn = null; scheduleDir(500 + Math.random() * 1500); } });
-  p.on('disconnected', () => setTimeout(() => { if (Dir.peer === p && !p.destroyed) { try { p.reconnect(); } catch {} } }, 1500));
+  keepAlive(p, () => Dir.peer === p);
 }
 
 function joinDir() {
@@ -641,7 +675,7 @@ function dirUnpublish() {
   else if (Dir.conn && Dir.conn.open) Dir.conn.send({ t: 'unreg', code: m.code });
 }
 function publishRoom() {
-  if (!S.isHost || !S.listed || !S.code) return;
+  if (S.mode !== 'p2p' || !S.isHost || !S.listed || !S.code) return;
   clearTimeout(Dir.pubT);
   Dir.pubT = setTimeout(() => dirPublish(roomInfo()), 150);
 }
@@ -654,7 +688,7 @@ function dirRender() {
   const el = (tag, cls, text) => { const x = document.createElement(tag); if (cls) x.className = cls; if (text !== undefined) x.textContent = text; return x; };
   list.forEach(r => {
     const tr = el('tr');
-    const c1 = el('td'), rn = el('div', 'rn', r.name || 'ห้องไม่มีชื่อ'); rn.append(el('small', '', r.code)); c1.append(rn);
+    const c1 = el('td'), rn = el('div', 'rn', r.name || 'ห้องไม่มีชื่อ'); rn.append(el('small', '', r.code + (r.relay ? ' · รีเลย์' : ''))); c1.append(rn);
     const c2 = el('td', 'hide-s', r.host || '-');
     const c3 = el('td', '', r.count + '/' + r.max);
     const c4 = el('td'), lk = el('span', 'lk ' + (r.locked ? 'l' : 'o'));
@@ -667,11 +701,207 @@ function dirRender() {
   });
   let text = '';
   if (!list.length) {
-    text = Dir.status === 'error' ? 'โหลดรายการห้องไม่ได้ (เชื่อมต่อเซิร์ฟเวอร์สัญญาณไม่สำเร็จ) กำลังลองใหม่อัตโนมัติ…'
-         : Dir.status === 'connecting' ? 'กำลังโหลดรายการห้อง…'
+    const relayOk = RELAY_URL && RELAY.status === 'open';
+    text = Dir.status === 'error' && !relayOk ? 'โหลดรายการห้องไม่ได้ (เชื่อมต่อเซิร์ฟเวอร์สัญญาณไม่สำเร็จ) กำลังลองใหม่อัตโนมัติ…'
+         : Dir.status === 'connecting' && !relayOk ? 'กำลังโหลดรายการห้อง…'
          : 'ยังไม่มีห้องที่เปิดอยู่ — สร้างห้องแรกได้เลย';
   }
   msg.textContent = text; msg.classList.toggle('hidden', !text);
+}
+
+/* ================= relay mode =================
+   ส่งเสียงผ่านเซิร์ฟเวอร์ (WebSocket) แทน WebRTC จึงใช้ได้ทุกเครือข่ายที่เปิดเว็บได้
+   ฝั่งส่ง : ไมค์ → เอฟเฟกต์เปลี่ยนเสียง → AudioWorklet ลดเหลือ 16kHz → ตรวจจับเสียงพูด → μ-law 8 บิต → WebSocket
+   ฝั่งรับ : μ-law → AudioBuffer → จัดคิวเล่นแบบ jitter buffer ประมาณ 120ms (ไม่ส่งเฟรมตอนเงียบ จึงกินเน็ตน้อย) */
+const RELAY = { ws: null, status: RELAY_URL ? 'connecting' : 'off', list: [], pending: null, you: 0, rt: 0, retry: 0, ping: 0,
+                resuming: false, dropped: false, cap: null, wk: false, hang: 0, pre: null };
+
+const ULAW_DEC = new Float32Array(256);
+for (let i = 0; i < 256; i++) {
+  const u = ~i & 0xFF; let s = (((u & 15) << 3) + 0x84) << ((u >> 4) & 7); s -= 0x84;
+  ULAW_DEC[i] = ((u & 0x80) ? -s : s) / 32768;
+}
+function ulawEnc(s) {
+  const sign = (s >> 8) & 0x80; if (sign) s = -s; if (s > 32635) s = 32635; s += 0x84;
+  let e = 7; for (let m = 0x4000; (s & m) === 0 && e > 0; e--, m >>= 1) { /* หา exponent */ }
+  return ~(sign | (e << 4) | ((s >> (e + 3)) & 15)) & 0xFF;
+}
+
+const CAP_WORKLET = `
+class Cap extends AudioWorkletProcessor {
+  constructor() { super(); this.r = sampleRate / 16000; this.pos = 0; this.prev = 0; this.y = new Float32Array(513); this.buf = new Int16Array(640); this.n = 0; }
+  process(inputs) {
+    const x = inputs[0] && inputs[0][0]; if (!x) return true;
+    const L = x.length, y = this.y; y[0] = this.prev; y.set(x, 1);
+    let pos = this.pos;
+    while (pos < L) {
+      const i = pos | 0, f = pos - i, v = y[i] * (1 - f) + y[i + 1] * f;
+      this.buf[this.n++] = Math.max(-32768, Math.min(32767, v < 0 ? v * 32768 : v * 32767));
+      if (this.n === 640) { const o = this.buf; this.port.postMessage(o, [o.buffer]); this.buf = new Int16Array(640); this.n = 0; }
+      pos += this.r;
+    }
+    this.pos = pos - L; this.prev = x[L - 1];
+    return true;
+  }
+}
+registerProcessor('knui-cap', Cap);`;
+
+async function relayStartCapture() {
+  const ctx = S.ctx;
+  if (!ctx.audioWorklet || typeof AudioWorkletNode === 'undefined') throw new Error('noworklet');
+  if (!RELAY.wk) {
+    const url = URL.createObjectURL(new Blob([CAP_WORKLET], { type: 'application/javascript' }));
+    try { await ctx.audioWorklet.addModule(url); } finally { URL.revokeObjectURL(url); }
+    RELAY.wk = true;
+  }
+  const node = new AudioWorkletNode(ctx, 'knui-cap', { numberOfInputs: 1, numberOfOutputs: 1, channelCount: 1, channelCountMode: 'explicit' });
+  const sink = ctx.createGain(); sink.gain.value = 0;
+  FX.out.connect(node); node.connect(sink); sink.connect(ctx.destination);
+  node.port.onmessage = ev => relaySendAudio(ev.data);
+  RELAY.cap = { node, sink }; RELAY.hang = 0; RELAY.pre = null;
+}
+function relayStopCapture() {
+  const c = RELAY.cap; RELAY.cap = null; if (!c) return;
+  try { c.node.port.onmessage = null; c.node.disconnect(); c.sink.disconnect(); } catch {}
+}
+
+function relaySendAudio(pcm) {
+  const ws = RELAY.ws;
+  if (!ws || ws.readyState !== 1 || S.mode !== 'relay') return;
+  if (S.muted) { RELAY.hang = 0; RELAY.pre = null; return; }
+  let sum = 0;
+  for (let i = 0; i < pcm.length; i++) { const v = pcm[i] / 32768; sum += v * v; }
+  const rms = Math.sqrt(sum / pcm.length);
+  const enc = () => { const b = new Uint8Array(1 + pcm.length); b[0] = 1; for (let i = 0; i < pcm.length; i++) b[i + 1] = ulawEnc(pcm[i]); return b; };
+  const out = b => { if (ws.bufferedAmount < 128 * 1024) ws.send(b); };
+  if (rms > 0.008) {                    // กำลังพูด
+    if (RELAY.hang <= 0 && RELAY.pre) out(RELAY.pre);   // ส่งแพ็กเก็ตก่อนหน้าด้วย กันพยางค์แรกขาด
+    RELAY.hang = 6; out(enc());
+  } else if (RELAY.hang > 0) { RELAY.hang--; out(enc()); }   // หางเสียงอีก ~240ms
+  else RELAY.pre = enc();
+}
+
+function relayAudio(buf) {
+  const u = new Uint8Array(buf);
+  if (u.length < 3 || u[0] !== 1 || !S.ctx || S.mode !== 'relay') return;
+  const p = S.parts.get('r' + u[1]);
+  if (!p || p.self || S.deaf) return;
+  const ctx = S.ctx, n = u.length - 2;
+  if (!p.gainNode) {
+    p.gainNode = ctx.createGain(); p.gainNode.gain.value = p.vol;
+    const an = ctx.createAnalyser(); an.fftSize = 512;
+    p.gainNode.connect(an); an.connect(ctx.destination);
+    p.an = { an, buf: new Uint8Array(512) };
+  }
+  const ab = ctx.createBuffer(1, n, 16000), ch = ab.getChannelData(0);
+  for (let i = 0; i < n; i++) ch[i] = ULAW_DEC[u[i + 2]];
+  const now = ctx.currentTime;
+  if (!p.nextT || p.nextT < now + 0.02) p.nextT = now + 0.12;   // เริ่มใหม่/คิวหมด → เผื่อ buffer 120ms
+  else if (p.nextT - now > 0.7) return;                          // คิวยาวเกิน → ทิ้งเพื่อไม่ให้หน่วงสะสม
+  const src = ctx.createBufferSource(); src.buffer = ab; src.connect(p.gainNode);
+  src.start(p.nextT); p.nextT += ab.duration;
+}
+
+function relaySend(m) { const ws = RELAY.ws; if (ws && ws.readyState === 1) ws.send(JSON.stringify(m)); }
+
+function relayUi() {
+  const el = document.getElementById('relayState'); if (!el) return;
+  el.dataset.s = RELAY.status;
+  el.textContent = !RELAY_URL ? 'ยังไม่ได้ตั้งค่าเซิร์ฟเวอร์รีเลย์ — ตอนนี้ใช้ P2P เท่านั้น (บางเครือข่ายอาจเข้าห้องไม่ได้)'
+    : RELAY.status === 'open' ? 'เซิร์ฟเวอร์รีเลย์: พร้อมใช้งาน (ใช้ได้ทุกเครือข่าย)'
+    : RELAY.status === 'connecting' ? 'เซิร์ฟเวอร์รีเลย์: กำลังเชื่อมต่อ… (ถ้าเพิ่งเปิดอาจใช้เวลาราว 1 นาที)'
+    : 'เซิร์ฟเวอร์รีเลย์: เชื่อมต่อไม่ได้ กำลังลองใหม่…';
+}
+
+function relayConnect() {
+  if (!RELAY_URL || (RELAY.ws && RELAY.ws.readyState <= 1)) return;
+  clearTimeout(RELAY.rt);
+  let ws;
+  try { ws = new WebSocket(RELAY_URL); } catch { RELAY.status = 'error'; relayUi(); return; }
+  ws.binaryType = 'arraybuffer'; RELAY.ws = ws; RELAY.status = 'connecting'; relayUi();
+  ws.onopen = () => {
+    if (RELAY.ws !== ws) return;
+    RELAY.status = 'open'; RELAY.retry = 0; relayUi();
+    ws.send(JSON.stringify({ t: 'list' }));
+    clearInterval(RELAY.ping); RELAY.ping = setInterval(() => relaySend({ t: 'ping' }), 25000);
+    if (S.mode === 'relay' && S.code) relayResume();
+    dirRender();
+  };
+  ws.onmessage = ev => {
+    if (typeof ev.data !== 'string') return relayAudio(ev.data);
+    let m; try { m = JSON.parse(ev.data); } catch { return; }
+    if (m && typeof m === 'object') relayMsg(m);
+  };
+  ws.onclose = () => {
+    if (RELAY.ws !== ws) return;
+    clearInterval(RELAY.ping);
+    RELAY.status = RELAY.status === 'connecting' ? 'error' : 'closed'; RELAY.list = []; relayUi(); dirRender();
+    if (RELAY.pending) { const pd = RELAY.pending; RELAY.pending = null; pd.rej(new Error('relaydown')); }
+    if (S.mode === 'relay' && S.code && !RELAY.dropped) { RELAY.dropped = true; toast('การเชื่อมต่อเซิร์ฟเวอร์รีเลย์หลุด กำลังต่อใหม่…', 'warn'); }
+    RELAY.retry++; RELAY.rt = setTimeout(relayConnect, Math.min(1000 * 2 ** Math.min(RELAY.retry, 4), 15000));
+  };
+  ws.onerror = () => {};
+}
+function relayReady(ms) {
+  return new Promise((res, rej) => {
+    const t0 = Date.now();
+    (function chk() {
+      if (RELAY.status === 'open' && RELAY.ws && RELAY.ws.readyState === 1) return res();
+      if (Date.now() - t0 > ms) return rej(new Error('relaydown'));
+      if (!RELAY.ws || RELAY.ws.readyState > 1) { clearTimeout(RELAY.rt); relayConnect(); }
+      setTimeout(chk, 200);
+    })();
+  });
+}
+function relayRequest(msg) {
+  return new Promise((res, rej) => {
+    const t = setTimeout(() => { if (RELAY.pending) { RELAY.pending = null; rej(new Error('nowelcome')); } }, 15000);
+    RELAY.pending = { res: v => { clearTimeout(t); res(v); }, rej: e => { clearTimeout(t); rej(e); } };
+    relaySend(msg);
+  });
+}
+
+// สัญญาณหลุดแล้วต่อใหม่ได้ → เข้าห้องเดิมซ้ำอัตโนมัติ (ห้องบนเซิร์ฟเวอร์ค้างไว้ ~45 วินาที)
+function relayResume() {
+  RELAY.resuming = true;
+  relaySend({ t: 'join', code: S.code, pass: S.pass, name: S.name, muted: S.muted, deaf: S.deaf, fx: S.fxLabel });
+}
+function relayResumed(m) {
+  RELAY.resuming = false; RELAY.dropped = false; RELAY.you = m.you | 0;
+  [...S.parts.keys()].forEach(id => {
+    const p = S.parts.get(id);
+    if (p && !p.self) { if (p.gainNode) { try { p.gainNode.disconnect(); } catch {} } p.el && p.el.remove(); S.parts.delete(id); }
+  });
+  (m.peers || []).forEach(i => { const p = ensurePart('r' + (i.id | 0), i); p.ok = true; p.announced = true; });
+  updateCount(); toast('เชื่อมต่อเซิร์ฟเวอร์รีเลย์ใหม่แล้ว');
+}
+function relayLost(why) { RELAY.resuming = false; toast('กลับเข้าห้องไม่ได้: ' + why, 'warn'); leave(); }
+
+function relayMsg(m) {
+  switch (m.t) {
+    case 'rooms':
+      RELAY.list = (Array.isArray(m.list) ? m.list : []).map(cleanRoom).filter(Boolean).map(r => ({ ...r, relay: true })).slice(0, 100);
+      dirRender(); break;
+    case 'joined': case 'notfound': case 'denied':
+      if (RELAY.pending) {
+        const pd = RELAY.pending; RELAY.pending = null;
+        if (m.t === 'joined') pd.res(m);
+        else pd.rej(new Error(m.t === 'notfound' ? 'notfound-relay' : 'denied:' + String(m.reason || 'เข้าห้องไม่ได้')));
+      } else if (RELAY.resuming) {
+        if (m.t === 'joined') relayResumed(m);
+        else relayLost(m.t === 'notfound' ? 'ห้องถูกปิดไปแล้ว' : String(m.reason || 'ไม่ทราบสาเหตุ'));
+      }
+      break;
+    case 'peer-join': {
+      const i = m.peer; if (!i || S.mode !== 'relay' || !S.code) break;
+      const p = ensurePart('r' + (i.id | 0), i); p.ok = true;
+      if (!p.announced) { p.announced = true; sys(`${p.name} เข้าห้อง`); beep([440, 660]); }
+      break;
+    }
+    case 'peer-leave': dropPeer('r' + (m.id | 0)); break;
+    case 'state': { const p = S.parts.get('r' + (m.id | 0)); if (p && !p.self) updatePart(p, m); break; }
+    case 'chat': { const p = S.parts.get('r' + (m.id | 0)); if (p) addChat({ name: p.name, text: String(m.text || '').slice(0, 500) }); break; }
+  }
 }
 
 /* ================= audio analysis ================= */
@@ -707,7 +937,11 @@ function buildTile(p) {
     ${p.self ? '' : '<div class="vol" title="ระดับเสียง"><input type="range" min="0" max="100" value="100"></div>'}
     <div class="nm"><span class="n"></span>${p.self ? '<em>YOU</em>' : ''}<em class="fxl"></em></div>`;
   const r = $('input[type=range]', el);
-  if (r) r.addEventListener('input', () => { p.vol = r.value / 100; if (p.audio) p.audio.volume = p.vol; });
+  if (r) r.addEventListener('input', () => {
+    p.vol = r.value / 100;
+    if (p.audio) p.audio.volume = p.vol;
+    if (p.gainNode) p.gainNode.gain.value = S.deaf ? 0 : p.vol;
+  });
   p.el = el; $('#grid').append(el); renderTile(p);
 }
 function renderTile(p) {
@@ -718,7 +952,7 @@ function renderTile(p) {
   $('.n', p.el).textContent = p.name;
   $('.b-mute', p.el).hidden = !p.muted;
   $('.b-deaf', p.el).hidden = !p.deaf;
-  $('.fxl', p.el).textContent = p.fx ? '· เสียง' + p.fx : '';
+  $('.fxl', p.el).textContent = p.failed ? '· เชื่อมต่อเสียงไม่สำเร็จ' : p.waiting ? '· กำลังเชื่อมต่อเสียง…' : p.fx ? '· เสียง' + p.fx : '';
 }
 function ensurePart(id, info = {}) {
   let p = S.parts.get(id);
@@ -748,6 +982,8 @@ function trust(p, conn) { p.conn = conn; p.ok = true; conn._ok = true; }
 
 function attachStream(id, stream) {
   const p = ensurePart(id);
+  clearTimeout(p.wt);
+  if (p.waiting || p.failed) { p.waiting = false; p.failed = false; renderTile(p); }
   if (p.stream && p.stream.id === stream.id) return;
   p.stream = stream;
   if (!p.audio) { p.audio = new Audio(); p.audio.autoplay = true; }
@@ -763,6 +999,8 @@ function dropPeer(id, conn) {
   const p = S.parts.get(id);
   if (!p || p.self) return;
   if (conn && p.conn && p.conn !== conn) return;
+  clearTimeout(p.wt);
+  if (p.gainNode) { try { p.gainNode.disconnect(); } catch {} }
   try { p.call && p.call.close(); } catch {}
   if (p.audio) { p.audio.pause(); p.audio.srcObject = null; }
   p.el && p.el.remove();
@@ -775,7 +1013,10 @@ function dropPeer(id, conn) {
 }
 
 /* ================= networking ================= */
-const bcast = m => S.parts.forEach(p => { if (p.ok && p.conn && p.conn.open) p.conn.send(m); });
+const bcast = m => {
+  if (S.mode === 'relay') return relaySend(m);
+  S.parts.forEach(p => { if (p.ok && p.conn && p.conn.open) p.conn.send(m); });
+};
 const myState = () => ({ t: 'state', name: S.name, muted: S.muted, deaf: S.deaf, fx: S.fxLabel });
 
 function wireConn(conn) {
@@ -825,17 +1066,44 @@ function onMsg(conn, m) {
   }
 }
 
+// รอเสียงจากอีกฝั่งไม่เกิน 20 วินาที ไม่งั้นแจ้งผู้ใช้ (มักเกิดจากเครือข่ายบล็อก P2P)
+function watchLink(p) {
+  p.waiting = true; p.failed = false; renderTile(p);
+  clearTimeout(p.wt);
+  p.wt = setTimeout(() => {
+    if (p.stream || S.parts.get(p.id) !== p) return;
+    p.waiting = false; p.failed = true; renderTile(p);
+    toast(`เชื่อมต่อเสียงกับ ${p.name} ไม่สำเร็จ — เครือข่ายอาจบล็อกการเชื่อมตรง (ต้องตั้งค่า TURN ดู README)`, 'warn');
+  }, 20000);
+}
 function acceptCall(call) {
   call.answer(S.local);
   const p = ensurePart(call.peer);
   p.call = call;
   call.on('stream', s => attachStream(call.peer, s));
+  watchLink(p);
 }
 function callPeer(id) {
   const call = S.peer.call(id, S.local);
   const p = ensurePart(id);
   p.call = call;
   call.on('stream', s => attachStream(id, s));
+  watchLink(p);
+}
+
+// ต่อสัญญาณ PeerJS ใหม่อัตโนมัติ (ลองทุก 3 วินาทีจนกว่าจะติด) — ถ้าสัญญาณหลุด คนใหม่จะหาห้องไม่เจอ
+function keepAlive(peer, current, onDown, onUp) {
+  let running = false;
+  const tick = () => {
+    if (!current() || peer.destroyed || !peer.disconnected) { running = false; return; }
+    try { peer.reconnect(); } catch {}
+    setTimeout(tick, 3000);
+  };
+  peer.on('disconnected', () => { onDown && onDown(); if (running) return; running = true; setTimeout(tick, 1000); });
+  peer.on('open', () => { onUp && onUp(); });
+  document.addEventListener('visibilitychange', () => {
+    if (!document.hidden && current() && !peer.destroyed && peer.disconnected) { try { peer.reconnect(); } catch {} }
+  });
 }
 
 function openPeer(id) {
@@ -854,7 +1122,9 @@ function bindPeer() {
     if (e.type === 'peer-unavailable') { if (S.pendingJoin) S.pendingJoin.rej(new Error('notfound')); return; }
     toast('สัญญาณเซิร์ฟเวอร์มีปัญหา กำลังลองใหม่…', 'warn');
   });
-  peer.on('disconnected', () => setTimeout(() => { if (S.peer === peer && !peer.destroyed) { try { peer.reconnect(); } catch {} } }, 1500));
+  keepAlive(peer, () => S.peer === peer,
+    () => { if (S.code) toast('สัญญาณเซิร์ฟเวอร์หลุด กำลังต่อใหม่… (คนที่อยู่ในห้องแล้วยังคุยต่อได้)', 'warn'); },
+    () => { if (S.code) toast('เชื่อมต่อเซิร์ฟเวอร์สัญญาณใหม่แล้ว'); });
   peer.on('connection', conn => { wireConn(conn); setTimeout(() => { if (!conn._ok) conn.close(); }, 10000); });
   peer.on('call', call => {
     const p = S.parts.get(call.peer);
@@ -868,10 +1138,12 @@ async function joinHost() {
   const conn = S.peer.connect(S.hostId, { reliable: true });
   wireConn(conn);
   const welcome = await new Promise((res, rej) => {
-    const t = setTimeout(() => done(new Error('notfound')), 12000);
+    let opened = false;
+    const t = setTimeout(() => done(new Error(opened ? 'nowelcome' : 'unreach')), 25000);
     const done = (err, val) => { clearTimeout(t); S.pendingJoin = null; err ? rej(err) : res(val); };
     S.pendingJoin = { res: m => done(null, m), rej: r => done(r instanceof Error ? r : new Error('denied:' + r)) };
-    conn.on('open', () => conn.send({ t: 'join', name: S.name, pass: S.pass, muted: S.muted, deaf: S.deaf }));
+    conn.on('iceStateChanged', st => { if (st === 'failed' && !opened) done(new Error('unreach')); });
+    conn.on('open', () => { opened = true; conn.send({ t: 'join', name: S.name, pass: S.pass, muted: S.muted, deaf: S.deaf }); });
   });
   S.secret = welcome.secret; S.roomName = String(welcome.roomName || '').slice(0, 30);
   for (const info of welcome.peers) {
@@ -899,7 +1171,10 @@ function applyMute() {
   const mb = $('#muteBtn'), db = $('#deafBtn');
   mb.classList.toggle('off', S.muted); setIcon($('.ico', mb), S.muted ? 'micoff' : 'mic');
   db.classList.toggle('off', S.deaf); setIcon($('.ico', db), S.deaf ? 'headphonesoff' : 'headphones');
-  S.parts.forEach(p => { if (p.audio) p.audio.muted = S.deaf; });
+  S.parts.forEach(p => {
+    if (p.audio) p.audio.muted = S.deaf;
+    if (p.gainNode) p.gainNode.gain.value = S.deaf ? 0 : p.vol;
+  });
   bcast(myState());
 }
 function toggleMute() {
@@ -964,7 +1239,12 @@ function showErr(msg) { S.lastErr = msg; const e = $('#lobbyErr'); e.textContent
 function errMsg(e) {
   const m = String((e && e.message) || ''), n = e && e.name;
   if (m === 'mic' || n === 'NotAllowedError' || n === 'NotFoundError') return 'ไม่สามารถเข้าถึงไมโครโฟนได้ — กรุณากดอนุญาตการใช้ไมค์ในเบราว์เซอร์';
-  if (m === 'notfound' || (e && e.type === 'peer-unavailable')) return 'ไม่พบห้องนี้ ตรวจสอบรหัสห้องอีกครั้ง (หรือเจ้าของห้องยังไม่ได้เปิดอยู่)';
+  if (m === 'notfound' || (e && e.type === 'peer-unavailable')) return 'ไม่พบห้องนี้ — ตรวจสอบรหัสห้องอีกครั้ง หรือเจ้าของห้องอาจออกไปแล้ว';
+  if (m === 'unreach') return 'เจอห้องแล้วแต่เชื่อมต่อกับเจ้าของห้องไม่ได้ — มักเกิดเมื่ออยู่คนละเครือข่าย (เช่น มือถือกับไวไฟ) ที่บล็อกการเชื่อมตรง ต้องตั้งค่า TURN server (ดู README) หรือลองสลับเครือข่าย';
+  if (m === 'nowelcome') return 'เจ้าของห้องไม่ตอบกลับ ลองเข้าใหม่อีกครั้ง';
+  if (m === 'relaydown') return 'เชื่อมต่อเซิร์ฟเวอร์รีเลย์ไม่ได้ — ตรวจสอบที่อยู่เซิร์ฟเวอร์และอินเทอร์เน็ต (ถ้าเป็นโฮสต์ฟรี เซิร์ฟเวอร์อาจกำลังตื่น ใช้เวลาราว 1 นาที) แล้วลองใหม่';
+  if (m === 'noworklet') return 'เบราว์เซอร์นี้ยังไม่รองรับโหมดรีเลย์ (ต้องรองรับ AudioWorklet) ลองอัปเดต Chrome/Safari หรือสร้างห้องแบบ P2P';
+  if (m === 'nopeer') return 'โหลดไลบรารี PeerJS ไม่สำเร็จ ตรวจสอบอินเทอร์เน็ตแล้วรีเฟรช';
   if (m.startsWith('denied:')) return m.slice(7);
   if (e && ['timeout', 'network', 'server-error', 'socket-error', 'socket-closed', 'browser-incompatible'].includes(e.type)) return 'เชื่อมต่อเซิร์ฟเวอร์สัญญาณ (PeerJS) ไม่ได้ [' + e.type + '] — ลองรีเฟรช, ปิดตัวบล็อกโฆษณา/VPN, หรือเปลี่ยนเครือข่าย แล้วลองใหม่';
   return 'เกิดข้อผิดพลาด: ' + (m || n || (e && e.type) || 'ไม่ทราบสาเหตุ');
@@ -1049,6 +1329,7 @@ function leave() {
 /* ================= UI wiring ================= */
 const nameInp = $('#name');
 nameInp.value = store.get('pvc.name', '');
+if (/Line\/|FBAN|FBAV|FB_IAB|Instagram|Messenger|MicroMessenger|TikTok|musical_ly/i.test(navigator.userAgent)) $('#inapp').classList.remove('hidden');
 const needName = () => { if (!nameInp.value.trim()) { nameInp.focus(); showErr('ใส่ชื่อที่ต้องการแสดงก่อนนะครับ'); return false; } return true; };
 
 function tab(join) {
@@ -1076,7 +1357,7 @@ const hc = parseCode(location.hash);
 if (hc.length === 6) { $('#jCode').value = hc; tab(true); }
 
 $('#copyBtn').onclick = async () => {
-  const url = location.origin + location.pathname + '#' + S.code;
+  const url = location.protocol === 'file:' ? S.code : location.href.split('#')[0].split('?')[0] + '#' + S.code;
   try { await navigator.clipboard.writeText(url); } catch {
     const t = document.createElement('textarea'); t.value = url; document.body.append(t); t.select(); document.execCommand('copy'); t.remove();
   }
